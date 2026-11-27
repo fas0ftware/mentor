@@ -6,7 +6,7 @@ import type { Status, Task } from './iris';
 
 const K = { pairing: 'pairing', tasks: 'tasks', seen: 'seen', synced: 'synced', status: 'status' };
 // The program and preferences are not part of the pairing: unpairing keeps them.
-const P = { schedule: 'schedule', prefs: 'prefs', checks: 'checks' };
+const P = { schedule: 'schedule', prefs: 'prefs', checks: 'checks', pulled: 'pulled' };
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -36,8 +36,8 @@ export const setSynced = (ms: number) => write(K.synced, ms);
 export const getStatus = () => read<Status | null>(K.status, null);
 export const setStatus = (s: Status) => write(K.status, s);
 
-export type Prefs = { hourly: boolean; lead: number; theme: 'system' | 'dark' | 'light'; scheduleOn: boolean };
-export const DEFAULT_PREFS: Prefs = { hourly: true, lead: 0, theme: 'system', scheduleOn: true };
+export type Prefs = { hourly: boolean; lead: number; theme: 'system' | 'dark' | 'light'; scheduleOn: boolean; fromComputer: boolean };
+export const DEFAULT_PREFS: Prefs = { hourly: true, lead: 0, theme: 'system', scheduleOn: true, fromComputer: false };
 
 export const getScheduleText = () => read<string>(P.schedule, '');
 export const setScheduleText = (t: string) => write(P.schedule, t);
@@ -58,3 +58,7 @@ export function toggleCheck(day: string, id: string): string[] {
   write(P.checks, Object.fromEntries(keep.map((k) => [k, all[k]])));
   return all[day];
 }
+
+// The computer's schedule file time last taken (seconds), so an unchanged file never overwrites edits.
+export const getPulled = () => read<number>(P.pulled, 0);
+export const setPulled = (t: number) => write(P.pulled, t);

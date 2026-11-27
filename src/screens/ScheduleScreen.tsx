@@ -48,6 +48,7 @@ export function ScheduleScreen({ s, c, prefs }: { s: Strings; c: Colors; prefs: 
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
       <Text style={[T.h1, { color: c.text }]}>{s.scheduleTitle}</Text>
       <Text style={[T.small, { color: c.muted }]}>{s.scheduleHelp}</Text>
+      {prefs.fromComputer && store.getPairing() ? <Text style={[T.small, { color: c.accent }]}>{s.fromComputerNote}</Text> : null}
       <View style={styles.row}>
         <Btn label={s.example} c={c} onPress={() => setText(s.lang === 'tr' ? EXAMPLE_TR : EXAMPLE_EN)} />
         <Btn label={s.importFile} c={c} onPress={importFile} />

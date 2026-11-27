@@ -135,6 +135,21 @@ export function SettingsScreen({ s, c, prefs, onPrefs, onPaired }: Props) {
           ) : null}
         </View>
         {msg ? <Text style={[T.small, { color: c.bad }]}>{msg}</Text> : null}
+        {pairing ? (
+          <>
+            <Toggle
+              c={c}
+              label={s.fromComputer}
+              value={prefs.fromComputer}
+              onChange={(v) => {
+                if (v) store.setPulled(0); // take the file at the next sync even if it is old
+                onPrefs({ ...prefs, fromComputer: v });
+                if (v) syncNow().catch(() => {});
+              }}
+            />
+            <Text style={[T.small, { color: c.muted }]}>{s.fromComputerHelp}</Text>
+          </>
+        ) : null}
         {status?.plan_at && pairing ? <Text style={[T.small, { color: c.muted }]}>{s.planAt(status.plan_at)}</Text> : null}
         {pairing ? <Text style={[T.small, { color: c.muted }]}>{s.background}</Text> : null}
       </View>

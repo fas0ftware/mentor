@@ -60,6 +60,11 @@ export class IrisClient {
     return this.call<Status>('/api/status');
   }
 
+  // Iris 0.5+: the schedule written on the computer (~/.config/iris/schedule.txt).
+  schedule(): Promise<{ text: string; updated: number }> {
+    return this.call<{ text: string; updated: number }>('/api/schedule');
+  }
+
   tasks(state: 'open' | 'all' = 'all'): Promise<Task[]> {
     return this.call<Task[]>(`/api/tasks?state=${state}`);
   }

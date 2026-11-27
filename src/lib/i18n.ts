@@ -84,6 +84,9 @@ const tr = {
   themeOpt: { system: 'Sistem', dark: 'Koyu', light: 'Açık' },
   notPaired: 'Bilgisayardaki Iris ile eşleşmedin. İstersen Ayarlar’dan eşleştir; program kısmı eşleşmeden de çalışır.',
   importFailed: 'Dosya okunamadı.',
+  fromComputer: 'Programı bilgisayardan al',
+  fromComputerHelp: 'Bilgisayarda ~/.config/iris/schedule.txt dosyasını düzenle (ya da: iris schedule dosya.txt); telefon bir sonraki eşitlemede alır.',
+  fromComputerNote: 'Program bilgisayardan alınıyor: oradaki dosya değişince buradaki metnin üzerine yazılır.',
 };
 
 export type Strings = typeof tr;
@@ -171,6 +174,9 @@ const en: Strings = {
   themeOpt: { system: 'System', dark: 'Dark', light: 'Light' },
   notPaired: 'Not paired with Iris on your computer. Pair in Settings if you like; the schedule works without it.',
   importFailed: 'Could not read the file.',
+  fromComputer: 'Take the schedule from the computer',
+  fromComputerHelp: 'Edit ~/.config/iris/schedule.txt on the computer (or: iris schedule file.txt); the phone takes it at the next sync.',
+  fromComputerNote: 'The schedule comes from the computer: when the file there changes, it replaces the text here.',
 };
 
 export function pick(locale: string | undefined): Strings {

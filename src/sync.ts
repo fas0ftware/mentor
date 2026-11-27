@@ -4,7 +4,8 @@ import { IrisClient, IrisError, type Task } from './lib/iris';
 import { deviceStrings } from './lib/i18n';
 import * as store from './lib/store';
 import { markSeen, newUrgent, planText } from './lib/tasks';
-import { dismissTask, hasPermission, notifyTask, schedulePlan } from './notifications';
+import { applySchedule, dismissTask, hasPermission, notifyTask, schedulePlan } from './notifications';
+import { parseSchedule } from './lib/schedule';
 
 export type SyncResult = { ok: true; tasks: Task[] } | { ok: false; error: string; tasks: Task[] };
 
@@ -27,6 +28,7 @@ export async function syncNow(): Promise<SyncResult> {
       await schedulePlan(planText(tasks, deviceStrings()), status.plan_at);
     }
     store.setSeen(markSeen(seen, allowed ? fresh : [], tasks));
+    await pullSchedule(client);
     return { ok: true, tasks };
   } catch (e) {
     const error = e instanceof IrisError ? e.message : 'unreachable';
@@ -41,4 +43,19 @@ export async function act(key: string, what: 'done' | 'snooze' | 'reopen', hours
   await new IrisClient(pairing).act(key, what, hours);
   await dismissTask(key);
   return syncNow();
+}
+
+// With "take the schedule from the computer" on: a newer schedule file replaces the one here.
+async function pullSchedule(client: IrisClient) {
+  const prefs = store.getPrefs();
+  if (!prefs.fromComputer) return;
+  try {
+    const { text, updated } = await client.schedule();
+    if (!text.trim() || updated <= store.getPulled()) return;
+    store.setScheduleText(text);
+    store.setPulled(updated);
+    await applySchedule(parseSchedule(text).items, { on: prefs.scheduleOn, hourly: prefs.hourly, lead: prefs.lead });
+  } catch {
+    /* an older Iris without /api/schedule, or offline: keep the schedule we have */
+  }
 }
