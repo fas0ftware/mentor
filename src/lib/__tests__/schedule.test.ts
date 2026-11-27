@@ -1,5 +1,5 @@
 import { pick } from '../i18n';
-import { EXAMPLE_EN, EXAMPLE_TR, endOf, itemsFor, nowAndNext, parseDays, parseSchedule, reminders, toText } from '../schedule';
+import { EXAMPLE_EN, EXAMPLE_TR, endOf, itemFromNotification, itemsFor, lastWeek, nowAndNext, parseDays, parseSchedule, reminders, toText } from '../schedule';
 
 const at = (day: number, h: number, m = 0) => {
   // 2026-11-23 is a Monday
@@ -93,5 +93,22 @@ describe('reminders', () => {
   it('never more than the cap', () => {
     const many = parseSchedule(Array.from({ length: 100 }, (_, i) => `${String(i % 24).padStart(2, '0')}:${String(i % 60).padStart(2, '0')} x${i}`).join('\n'));
     expect(reminders(many.items, { hourly: true, lead: 0, strings: s }).length).toBeLessThanOrEqual(400);
+  });
+});
+
+describe('the week and notification ticks', () => {
+  const { items } = parseSchedule('Hafta içi\n07:00 Kalk\n09:00 Çalış\nHafta sonu\n10:00 Kahvaltı');
+  it('counts ticked items per day for the last 7 days', () => {
+    const today = new Date(2026, 10, 27); // Friday
+    const mon = itemsFor(items, 0);
+    const w = lastWeek(items, { '2026-11-23': [mon[0].id, mon[1].id], '2026-11-27': [mon[0].id] }, today);
+    expect(w.days.map((d) => d.key)).toEqual(['2026-11-21', '2026-11-22', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27']);
+    expect(w.days[2]).toMatchObject({ done: 2, total: 2 });
+    expect(w.days[0]).toMatchObject({ day: 5, total: 1, done: 0 });
+    expect(w.percent).toBe(Math.round((3 / 12) * 100));
+  });
+  it('reads the item from a reminder id', () => {
+    expect(itemFromNotification('sched|01234-420-0-4|2|start')).toBe('01234-420-0-4');
+    expect(itemFromNotification('task|olympos:x')).toBe('');
   });
 });

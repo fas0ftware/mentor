@@ -255,3 +255,23 @@ Weekend
 11:00-13:00 Your own project
 18:00 Review the week
 23:30 Sleep`;
+
+export const dayKey = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+// The last 7 days, oldest first: how many of each day's items were ticked.
+export function lastWeek(items: Item[], checks: Record<string, string[]>, today: Date) {
+  const out: { key: string; day: number; done: number; total: number }[] = [];
+  for (let back = 6; back >= 0; back--) {
+    const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - back);
+    const list = itemsFor(items, weekday(d));
+    const ticked = new Set(checks[dayKey(d)] ?? []);
+    out.push({ key: dayKey(d), day: weekday(d), done: list.filter((i) => ticked.has(i.id)).length, total: list.length });
+  }
+  const total = out.reduce((a, x) => a + x.total, 0);
+  const done = out.reduce((a, x) => a + x.done, 0);
+  return { days: out, percent: total ? Math.round((done / total) * 100) : 0 };
+}
+
+// "sched|<item id>|<day>|start" -> "<item id>"
+export const itemFromNotification = (id: string) => (id.startsWith('sched|') ? id.split('|')[1] ?? '' : '');

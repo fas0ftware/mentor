@@ -11,8 +11,10 @@ import { reminders, type Item } from './lib/schedule';
 const CH_TASKS = 'tasks';
 const CH_PLAN = 'plan';
 const CH_SCHEDULE = 'schedule';
-const SCHED_PREFIX = 'sched|';
+export const SCHED_PREFIX = 'sched|';
 export const CATEGORY = 'mentortask'; // letters only: Android category ids
+export const SCHED_CATEGORY = 'mentorsched';
+export const ACTION_TICK = 'tick';
 export const ACTION_DONE = 'done';
 export const ACTION_SNOOZE = 'snooze';
 const PLAN_ID = 'plan';
@@ -36,6 +38,9 @@ export async function configureNotifications() {
   await Notifications.setNotificationCategoryAsync(CATEGORY, [
     { identifier: ACTION_DONE, buttonTitle: s.done, options: { opensAppToForeground: false } },
     { identifier: ACTION_SNOOZE, buttonTitle: s.snoozeDay, options: { opensAppToForeground: false } },
+  ]);
+  await Notifications.setNotificationCategoryAsync(SCHED_CATEGORY, [
+    { identifier: ACTION_TICK, buttonTitle: s.tickAction, options: { opensAppToForeground: false } },
   ]);
 }
 
@@ -98,7 +103,7 @@ export async function applySchedule(items: Item[], opts: { on: boolean; hourly: 
   for (const r of list) {
     await Notifications.scheduleNotificationAsync({
       identifier: SCHED_PREFIX + r.id,
-      content: { title: r.title, body: r.body },
+      content: { title: r.title, body: r.body, categoryIdentifier: SCHED_CATEGORY },
       trigger: {
         type: SchedulableTriggerInputTypes.WEEKLY,
         weekday: expoWeekday(r.day),

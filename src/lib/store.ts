@@ -62,3 +62,9 @@ export function toggleCheck(day: string, id: string): string[] {
 // The computer's schedule file time last taken (seconds), so an unchanged file never overwrites edits.
 export const getPulled = () => read<number>(P.pulled, 0);
 export const setPulled = (t: number) => write(P.pulled, t);
+
+// From a notification button: tick without ever unticking.
+export function addCheck(day: string, id: string) {
+  if (!getChecks(day).includes(id)) toggleCheck(day, id);
+}
+export const getAllChecks = () => read<Record<string, string[]>>(P.checks, {});

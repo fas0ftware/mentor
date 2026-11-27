@@ -87,6 +87,9 @@ const tr = {
   fromComputer: 'Programı bilgisayardan al',
   fromComputerHelp: 'Bilgisayarda ~/.config/iris/schedule.txt dosyasını düzenle (ya da: iris schedule dosya.txt); telefon bir sonraki eşitlemede alır.',
   fromComputerNote: 'Program bilgisayardan alınıyor: oradaki dosya değişince buradaki metnin üzerine yazılır.',
+  tickAction: 'Tamam ✓',
+  weekTitle: 'Son 7 gün',
+  weekPercent: (p: number) => `%${p} tamamlandı`,
 };
 
 export type Strings = typeof tr;
@@ -177,6 +180,9 @@ const en: Strings = {
   fromComputer: 'Take the schedule from the computer',
   fromComputerHelp: 'Edit ~/.config/iris/schedule.txt on the computer (or: iris schedule file.txt); the phone takes it at the next sync.',
   fromComputerNote: 'The schedule comes from the computer: when the file there changes, it replaces the text here.',
+  tickAction: 'Done ✓',
+  weekTitle: 'Last 7 days',
+  weekPercent: (p) => `${p}% done`,
 };
 
 export function pick(locale: string | undefined): Strings {
