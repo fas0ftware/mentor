@@ -6,9 +6,12 @@ import { AndroidImportance, SchedulableTriggerInputTypes } from 'expo-notificati
 import type { Task } from './lib/iris';
 import { deviceStrings } from './lib/i18n';
 import { parseClock } from './lib/tasks';
+import { reminders, type Item } from './lib/schedule';
 
 const CH_TASKS = 'tasks';
 const CH_PLAN = 'plan';
+const CH_SCHEDULE = 'schedule';
+const SCHED_PREFIX = 'sched|';
 export const CATEGORY = 'mentortask'; // letters only: Android category ids
 export const ACTION_DONE = 'done';
 export const ACTION_SNOOZE = 'snooze';
@@ -28,6 +31,7 @@ export async function configureNotifications() {
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync(CH_TASKS, { name: s.channelTasks, importance: AndroidImportance.HIGH });
     await Notifications.setNotificationChannelAsync(CH_PLAN, { name: s.channelPlan, importance: AndroidImportance.DEFAULT });
+    await Notifications.setNotificationChannelAsync(CH_SCHEDULE, { name: s.channelSchedule, importance: AndroidImportance.HIGH });
   }
   await Notifications.setNotificationCategoryAsync(CATEGORY, [
     { identifier: ACTION_DONE, buttonTitle: s.done, options: { opensAppToForeground: false } },
@@ -77,4 +81,32 @@ export async function schedulePlan(plan: { title: string; body: string } | null,
 
 export async function dismissTask(key: string) {
   await Notifications.dismissNotificationAsync(TASK_PREFIX + key).catch(() => {});
+}
+
+// Expo counts weekdays from Sunday = 1; the schedule from Monday = 0.
+const expoWeekday = (d: number) => (d === 6 ? 1 : d + 2);
+
+// Replace every schedule reminder with the ones for `items`. Returns how many were set.
+export async function applySchedule(items: Item[], opts: { on: boolean; hourly: boolean; lead: number }): Promise<number> {
+  const all = await Notifications.getAllScheduledNotificationsAsync();
+  await Promise.all(
+    all.filter((n) => n.identifier.startsWith(SCHED_PREFIX)).map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)),
+  );
+  if (!opts.on || !items.length || !(await hasPermission())) return 0;
+  const s = deviceStrings();
+  const list = reminders(items, { hourly: opts.hourly, lead: opts.lead, strings: s });
+  for (const r of list) {
+    await Notifications.scheduleNotificationAsync({
+      identifier: SCHED_PREFIX + r.id,
+      content: { title: r.title, body: r.body },
+      trigger: {
+        type: SchedulableTriggerInputTypes.WEEKLY,
+        weekday: expoWeekday(r.day),
+        hour: Math.floor(r.minute / 60),
+        minute: r.minute % 60,
+        ...(Platform.OS === 'android' ? { channelId: CH_SCHEDULE } : {}),
+      },
+    });
+  }
+  return list.length;
 }

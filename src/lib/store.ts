@@ -5,6 +5,8 @@ import type { Pairing } from './pairing';
 import type { Status, Task } from './iris';
 
 const K = { pairing: 'pairing', tasks: 'tasks', seen: 'seen', synced: 'synced', status: 'status' };
+// The program and preferences are not part of the pairing: unpairing keeps them.
+const P = { schedule: 'schedule', prefs: 'prefs', checks: 'checks' };
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -33,3 +35,26 @@ export const getSynced = () => read<number>(K.synced, 0);
 export const setSynced = (ms: number) => write(K.synced, ms);
 export const getStatus = () => read<Status | null>(K.status, null);
 export const setStatus = (s: Status) => write(K.status, s);
+
+export type Prefs = { hourly: boolean; lead: number; theme: 'system' | 'dark' | 'light'; scheduleOn: boolean };
+export const DEFAULT_PREFS: Prefs = { hourly: true, lead: 0, theme: 'system', scheduleOn: true };
+
+export const getScheduleText = () => read<string>(P.schedule, '');
+export const setScheduleText = (t: string) => write(P.schedule, t);
+export const getPrefs = (): Prefs => ({ ...DEFAULT_PREFS, ...read<Partial<Prefs>>(P.prefs, {}) });
+export const setPrefs = (p: Prefs) => write(P.prefs, p);
+
+// Ticks on today's program: { "2026-11-27": ["item id", ...] }, only the last 14 days are kept.
+export function getChecks(day: string): string[] {
+  return read<Record<string, string[]>>(P.checks, {})[day] ?? [];
+}
+export function toggleCheck(day: string, id: string): string[] {
+  const all = read<Record<string, string[]>>(P.checks, {});
+  const list = new Set(all[day] ?? []);
+  if (list.has(id)) list.delete(id);
+  else list.add(id);
+  all[day] = [...list];
+  const keep = Object.keys(all).sort().slice(-14);
+  write(P.checks, Object.fromEntries(keep.map((k) => [k, all[k]])));
+  return all[day];
+}
