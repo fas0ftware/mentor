@@ -1,0 +1,35 @@
+// What the phone keeps: the pairing (address + token), the last task list, which urgent tasks it
+// already announced. All of it in the app's own private storage; uninstalling removes it.
+import Storage from 'expo-sqlite/kv-store';
+import type { Pairing } from './pairing';
+import type { Status, Task } from './iris';
+
+const K = { pairing: 'pairing', tasks: 'tasks', seen: 'seen', synced: 'synced', status: 'status' };
+
+function read<T>(key: string, fallback: T): T {
+  try {
+    const raw = Storage.getItemSync(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function write(key: string, value: unknown) {
+  Storage.setItemSync(key, JSON.stringify(value));
+}
+
+export const getPairing = () => read<Pairing | null>(K.pairing, null);
+export const setPairing = (p: Pairing) => write(K.pairing, p);
+export function clearAll() {
+  for (const key of Object.values(K)) Storage.removeItemSync(key);
+}
+
+export const getTasks = () => read<Task[]>(K.tasks, []);
+export const setTasks = (t: Task[]) => write(K.tasks, t);
+export const getSeen = () => read<Record<string, number>>(K.seen, {});
+export const setSeen = (s: Record<string, number>) => write(K.seen, s);
+export const getSynced = () => read<number>(K.synced, 0);
+export const setSynced = (ms: number) => write(K.synced, ms);
+export const getStatus = () => read<Status | null>(K.status, null);
+export const setStatus = (s: Status) => write(K.status, s);
