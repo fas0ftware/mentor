@@ -13,7 +13,9 @@
         "backgroundColor": "#0F1419",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "permissions": ["POST_NOTIFICATIONS"],
+      "permissions": [
+        "POST_NOTIFICATIONS"
+      ],
       "predictiveBackGestureEnabled": false
     },
     "plugins": [
@@ -21,7 +23,11 @@
       "expo-sqlite",
       [
         "expo-build-properties",
-        { "android": { "usesCleartextTraffic": true } }
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
       ],
       [
         "expo-splash-screen",
@@ -34,8 +40,17 @@
       ],
       [
         "expo-notifications",
-        { "icon": "./assets/notification-icon.png", "color": "#6AABF1" }
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#6AABF1"
+        }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "81898120-bf77-47bd-8e08-8f58de56c64b"
+      }
+    },
+    "owner": "fasoftware"
   }
 }
