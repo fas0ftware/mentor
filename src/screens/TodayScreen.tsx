@@ -1,13 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AppState, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { Strings } from '../lib/i18n';
-import { endOf, fmt, itemsFor, nowAndNext, parseSchedule, weekday } from '../lib/schedule';
+import { dayKey, endOf, fmt, itemsFor, lastWeek, nowAndNext, parseSchedule, SHORT_DAYS, weekday } from '../lib/schedule';
 import * as store from '../lib/store';
 import { openTasks } from '../lib/tasks';
 import { type as T, type Colors } from '../theme';
 import { Btn } from './TaskCard';
-
-const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 export function TodayScreen({ s, c, goSchedule, goTasks }: { s: Strings; c: Colors; goSchedule: () => void; goTasks: () => void }) {
   const [at, setAt] = useState(() => new Date());
@@ -15,7 +13,17 @@ export function TodayScreen({ s, c, goSchedule, goTasks }: { s: Strings; c: Colo
 
   useEffect(() => {
     const timer = setInterval(() => setAt(new Date()), 30_000);
-    return () => clearInterval(timer);
+    // Ticks made from a notification while the app was in the background.
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st === 'active') {
+        setAt(new Date());
+        setChecks(store.getChecks(dayKey(new Date())));
+      }
+    });
+    return () => {
+      clearInterval(timer);
+      sub.remove();
+    };
   }, []);
 
   const items = useMemo(() => parseSchedule(store.getScheduleText()).items, []);
@@ -104,7 +112,35 @@ export function TodayScreen({ s, c, goSchedule, goTasks }: { s: Strings; c: Colo
           );
         })}
       </View>
+
+      <WeekStrip s={s} c={c} items={items} at={at} />
     </ScrollView>
+  );
+}
+
+function WeekStrip({ s, c, items, at }: { s: Strings; c: Colors; items: ReturnType<typeof parseSchedule>['items']; at: Date }) {
+  const week = lastWeek(items, store.getAllChecks(), at);
+  const names = SHORT_DAYS[s.lang];
+  return (
+    <View style={[styles.nextCard, { backgroundColor: c.panel, borderColor: c.line, marginTop: 8 }]}>
+      <View style={styles.headRow}>
+        <Text style={[T.small, { color: c.text, flex: 1, fontWeight: '600' }]}>{s.weekTitle}</Text>
+        <Text style={[T.small, { color: c.muted }]}>{s.weekPercent(week.percent)}</Text>
+      </View>
+      <View style={styles.week} accessibilityLabel={`${s.weekTitle}: ${s.weekPercent(week.percent)}`}>
+        {week.days.map((d) => {
+          const p = d.total ? d.done / d.total : 0;
+          return (
+            <View key={d.key} style={styles.weekDay}>
+              <View style={[styles.weekTrack, { backgroundColor: c.line }]}>
+                <View style={[styles.weekFill, { backgroundColor: c.accent, height: `${Math.round(p * 100)}%` }]} />
+              </View>
+              <Text style={[T.tiny, { color: d.key === dayKey(at) ? c.text : c.muted }]}>{names[d.day]}</Text>
+            </View>
+          );
+        })}
+      </View>
+    </View>
   );
 }
 
@@ -133,4 +169,8 @@ const styles = StyleSheet.create({
   dot: { width: 12, height: 12, borderRadius: 6, borderWidth: 2 },
   line: { width: 2, flex: 1 },
   struck: { textDecorationLine: 'line-through' },
+  week: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 10, gap: 6 },
+  weekDay: { flex: 1, alignItems: 'center', gap: 4 },
+  weekTrack: { width: 10, height: 44, borderRadius: 5, overflow: 'hidden', justifyContent: 'flex-end' },
+  weekFill: { width: 10, borderRadius: 5 },
 });
