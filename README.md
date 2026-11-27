@@ -3,28 +3,69 @@
 # Mentor
 
 [![CI](https://github.com/fas0ftware/mentor/actions/workflows/ci.yml/badge.svg)](https://github.com/fas0ftware/mentor/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-0.1.0-blue)
+![Version](https://img.shields.io/badge/version-0.2.0-blue)
 ![Expo](https://img.shields.io/badge/Expo-SDK%2058-000020)
 ![Platform](https://img.shields.io/badge/platform-Android-3DDC84)
 
-**Your phone tells you what to do next.** Mentor is the Android app for the to-do list that
-[Iris](https://github.com/fas0ftware/iris) keeps on your computer: the tasks your own tools find
-("turn the firewall on: run this", "the backup is not working", "commit today to keep the streak")
-with a button to tick them.
+**Your phone tells you what to do next.** Write your day once (07:00 get up, 09:00-12:00 deep
+work, ...) and Mentor tells you when each part starts, every hour inside a long block, and shows
+what you should be doing right now. Paired with [Iris](https://github.com/fas0ftware/iris) on
+your computer, it also brings the to-do list your own tools fill ("turn the firewall on: run
+this") with a button to tick each task.
 
 In the myth, Athena took the shape of Mentor, an old friend, to tell Telemachus what to do next.
 
+![Mentor in the dark theme: today, the schedule, tasks, settings](docs/screens-dark.png)
+
+<details><summary>Light theme</summary>
+
+![Mentor in the light theme](docs/screens-light.png)
+
+</details>
+
+The screenshots are a web build of the app with fictional tasks and the example schedule.
+
 ## What it does
 
-- **The list.** Open tasks, urgent first, each with what to do and the command (tap to copy),
-  **Done**, **Snooze 1 day**, **1 week**. Snoozed, done and resolved tasks below.
+**Today**
+- **Now**, in large type: what you should be doing, until when, how much is left, a slim progress bar.
+- **Next**: what comes after it and in how long.
+- **The day** as a timeline; the current part is highlighted, past parts fade, tap one to tick it.
+
+**Schedule**
+- Write or paste your program, add the example, or **load a text or JSON file**. Lines the app
+  does not understand are listed, not silently dropped; a preview shows each day of the week.
+- **Reminders** at the start of every part, optionally **every full hour** inside long blocks
+  ("still on: hour 2 of 3") and 5, 10 or 15 minutes early. They repeat every week without the
+  network; Android keeps them across restarts.
+
+```text
+Hafta içi                      Weekdays
+07:00 Kalk, su iç              07:00 Get up, drink water
+09:00-12:00 Derin çalışma      09:00-12:00 Deep work
+12:00 Öğle yemeği              12:00 Lunch
+Hafta sonu                     Weekend
+10:00 Kahvaltı                 10:00 Breakfast
+```
+
+Day headers: `Pzt`…`Paz` or `Mon`…`Sun`, ranges (`Pzt-Cum`), lists (`Cmt, Paz`), `Her gün` /
+`Daily`, `Hafta içi` / `Weekdays`, `Hafta sonu` / `Weekend`. JSON: a list of
+`{"time": "09:00", "end": "12:00", "text": "...", "days": ["Pzt", "Sal"]}`.
+
+**Tasks** (with Iris)
+- Open tasks, urgent first, each with what to do and the command (tap to copy), **Done**,
+  **Snooze 1 day**, **1 week**. Snoozed, done and resolved tasks below.
 - **Urgent tasks as notifications**, with **Done** and **Snooze** buttons that work with the app
   closed. A task that comes back after you ticked it is announced again (*still there*).
 - **The morning plan** as a daily notification at the time Iris uses (`plan_at`, 08:30 by
   default), with the list as it was at the last sync.
 - **Background sync** about every 15 minutes (Android decides the exact moment). Away from home
   it cannot reach the computer and keeps the last list.
-- Turkish or English, following the phone's language. Light and dark.
+
+**Easy on the eyes.** No pure black or white: a soft charcoal or a warm cream background, warm
+text, one calm accent (sage) and one warm one (amber) for "now". Text and accents keep at least
+4.5:1 contrast in both themes. Turkish or English, following the phone's language; the theme
+follows the system or is chosen in Settings.
 
 A task closes by itself when the tool that sent it stops reporting the problem, so the list stays
 honest without you cleaning it.
@@ -51,6 +92,8 @@ honest without you cleaning it.
   the port to the home network only. The connection is plain HTTP inside your Wi-Fi (Android's
   cleartext switch is on for this reason); on a network you do not trust, do not open the port.
   `iris pair --new` makes a new token and every paired phone has to pair again.
+- **Your schedule and ticks stay on the phone.** The reminders are local notifications; the
+  schedule part works without pairing and without any network.
 - **Nothing else is contacted.** No accounts, no analytics, no cloud: the app talks to your Iris
   and to nothing else.
 
@@ -63,25 +106,27 @@ npx eas-cli@latest build -p android --profile preview   # an APK in the cloud (f
 ```
 
 Open the build link on the phone and install the APK ("Install unknown apps" may need allowing).
-Expo Go works for trying the list, but the background sync and the notification buttons need the
+Expo Go works for trying the app, but the background sync and the notification buttons need the
 installed APK.
 
 ## Project layout
 
 ```
 index.ts                 defines the background tasks, then starts the app
-src/App.tsx              pairing or the list
+src/App.tsx              tabs: Today, Schedule, Tasks, Settings
+src/lib/schedule.ts      parse a schedule, now/next, the weekly reminders (tested)
 src/sync.ts              one sync: fetch, keep, announce new urgent tasks, refresh the plan
 src/background.ts        periodic sync and the notification buttons (app closed)
 src/notifications.ts     channels, task notifications, the daily plan
 src/lib/                 pairing code, Iris client, task logic, strings, storage (tested)
-src/screens/             the list, a task card, settings
+src/screens/             today, schedule editor, tasks, a task card, settings
 tools/make_icons.py      draws the icons
 tools/check_secrets.py   CI guard: no tokens or home addresses in the code
 ```
 
 ## Roadmap
 
+- [x] A daily schedule with reminders at every part and every hour (0.2)
 - [ ] Reach Iris away from home (through ntfy's push or a tunnel you control)
 - [ ] A widget with the top three tasks
 - [ ] Pair by scanning a QR code on the Iris page
