@@ -3,7 +3,7 @@
 # Mentor
 
 [![CI](https://github.com/fas0ftware/mentor/actions/workflows/ci.yml/badge.svg)](https://github.com/fas0ftware/mentor/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-0.2.0-blue)
+![Version](https://img.shields.io/badge/version-0.3.0-blue)
 ![Expo](https://img.shields.io/badge/Expo-SDK%2058-000020)
 ![Platform](https://img.shields.io/badge/platform-Android-3DDC84)
 
@@ -47,6 +47,10 @@ Hafta içi                      Weekdays
 Hafta sonu                     Weekend
 10:00 Kahvaltı                 10:00 Breakfast
 ```
+
+**Or write it on the computer.** With Iris 0.5+ and "take the schedule from the computer" on,
+edit `~/.config/iris/schedule.txt` there (or run `iris schedule my-week.txt`); the phone takes the
+file at its next sync when it changed, and sets the reminders again.
 
 Day headers: `Pzt`…`Paz` or `Mon`…`Sun`, ranges (`Pzt-Cum`), lists (`Cmt, Paz`), `Her gün` /
 `Daily`, `Hafta içi` / `Weekdays`, `Hafta sonu` / `Weekend`. JSON: a list of
@@ -127,6 +131,7 @@ tools/check_secrets.py   CI guard: no tokens or home addresses in the code
 ## Roadmap
 
 - [x] A daily schedule with reminders at every part and every hour (0.2)
+- [x] The schedule written on the computer, taken through Iris (0.3)
 - [ ] Reach Iris away from home (through ntfy's push or a tunnel you control)
 - [ ] A widget with the top three tasks
 - [ ] Pair by scanning a QR code on the Iris page
