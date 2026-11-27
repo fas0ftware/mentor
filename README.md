@@ -3,7 +3,7 @@
 # Mentor
 
 [![CI](https://github.com/fas0ftware/mentor/actions/workflows/ci.yml/badge.svg)](https://github.com/fas0ftware/mentor/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-0.3.0-blue)
+![Version](https://img.shields.io/badge/version-0.4.0-blue)
 ![Expo](https://img.shields.io/badge/Expo-SDK%2058-000020)
 ![Platform](https://img.shields.io/badge/platform-Android-3DDC84)
 
@@ -31,12 +31,14 @@ The screenshots are a web build of the app with fictional tasks and the example 
 - **Now**, in large type: what you should be doing, until when, how much is left, a slim progress bar.
 - **Next**: what comes after it and in how long.
 - **The day** as a timeline; the current part is highlighted, past parts fade, tap one to tick it.
+- **The last 7 days**: a small bar per day, how much of the schedule you ticked.
 
 **Schedule**
 - Write or paste your program, add the example, or **load a text or JSON file**. Lines the app
   does not understand are listed, not silently dropped; a preview shows each day of the week.
 - **Reminders** at the start of every part, optionally **every full hour** inside long blocks
-  ("still on: hour 2 of 3") and 5, 10 or 15 minutes early. They repeat every week without the
+  ("still on: hour 2 of 3") and 5, 10 or 15 minutes early. Each reminder has a **Done ✓** button
+  that ticks that part of the day without opening the app. They repeat every week without the
   network; Android keeps them across restarts.
 
 ```text
@@ -132,6 +134,7 @@ tools/check_secrets.py   CI guard: no tokens or home addresses in the code
 
 - [x] A daily schedule with reminders at every part and every hour (0.2)
 - [x] The schedule written on the computer, taken through Iris (0.3)
+- [x] Tick from the reminder, the last 7 days (0.4)
 - [ ] Reach Iris away from home (through ntfy's push or a tunnel you control)
 - [ ] A widget with the top three tasks
 - [ ] Pair by scanning a QR code on the Iris page
