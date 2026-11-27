@@ -9,6 +9,7 @@ import type { Colors } from '../theme';
 import { TaskCard } from './TaskCard';
 
 export function TasksScreen({ s, c, onSettings }: { s: Strings; c: Colors; onSettings: () => void }) {
+  const paired = store.getPairing() !== null;
   const [tasks, setTasks] = useState<Task[]>(store.getTasks());
   const [error, setError] = useState('');
   const [refreshing, setRefreshing] = useState(false);
@@ -27,13 +28,14 @@ export function TasksScreen({ s, c, onSettings }: { s: Strings; c: Colors; onSet
   }, [apply]);
 
   useEffect(() => {
+    if (!paired) return;
     // On open and whenever the app comes back to the front.
     syncNow().then(apply);
     const sub = AppState.addEventListener('change', (st) => {
       if (st === 'active') syncNow().then(apply);
     });
     return () => sub.remove();
-  }, [apply]);
+  }, [apply, paired]);
 
   const onAct = async (key: string, what: 'done' | 'snooze' | 'reopen', hours?: number) => {
     setBusy(key);
@@ -53,6 +55,18 @@ export function TasksScreen({ s, c, onSettings }: { s: Strings; c: Colors; onSet
   const synced = store.getSynced();
   const status = store.getStatus();
 
+  if (!paired) {
+    return (
+      <View style={[styles.page, { backgroundColor: c.bg, flex: 1 }]}>
+        <Text style={[styles.h1, { color: c.text }]}>{s.tabTasks}</Text>
+        <Text style={[styles.empty, { color: c.muted, textAlign: 'left' }]}>{s.notPaired}</Text>
+        <Pressable accessibilityRole="button" onPress={onSettings}>
+          <Text style={{ color: c.accent, fontSize: 16, fontWeight: '600' }}>{s.tabSettings} ›</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
   return (
     <ScrollView
       style={{ backgroundColor: c.bg }}
@@ -66,9 +80,6 @@ export function TasksScreen({ s, c, onSettings }: { s: Strings; c: Colors; onSet
             {status?.plan_at ? ` · ${s.planAt(status.plan_at)}` : ''}
           </Text>
         </View>
-        <Pressable accessibilityRole="button" onPress={onSettings} hitSlop={12}>
-          <Text style={{ color: c.accent, fontSize: 15, fontWeight: '600' }}>{s.settings}</Text>
-        </Pressable>
       </View>
       {error ? (
         <Text style={[styles.banner, { color: error === 'unauthorized' ? c.bad : c.warn, borderColor: c.line, backgroundColor: c.panel }]}>
@@ -92,7 +103,7 @@ export function TasksScreen({ s, c, onSettings }: { s: Strings; c: Colors; onSet
 }
 
 const styles = StyleSheet.create({
-  page: { padding: 16, paddingBottom: 48 },
+  page: { padding: 20, paddingBottom: 40 },
   top: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 12, gap: 12 },
   h1: { fontSize: 24, fontWeight: '700' },
   muted: { fontSize: 13, marginTop: 2 },

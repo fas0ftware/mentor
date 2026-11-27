@@ -1,22 +1,51 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { IrisClient, IrisError } from '../lib/iris';
 import type { Strings } from '../lib/i18n';
 import { describe, PairingError, parsePairing } from '../lib/pairing';
 import * as store from '../lib/store';
 import { askPermission, hasPermission } from '../notifications';
 import { syncNow } from '../sync';
-import type { Colors } from '../theme';
+import { type as T, type Colors } from '../theme';
 import { Btn } from './TaskCard';
 
-type Props = { s: Strings; c: Colors; onPaired: () => void; onBack?: () => void };
+type Props = { s: Strings; c: Colors; prefs: store.Prefs; onPrefs: (p: store.Prefs) => void; onPaired: () => void };
 
-export function SettingsScreen({ s, c, onPaired, onBack }: Props) {
+const LEADS = [0, 5, 10, 15];
+const THEMES: store.Prefs['theme'][] = ['system', 'dark', 'light'];
+
+function Toggle({ c, label, value, onChange }: { c: Colors; label: string; value: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <View style={styles.toggle}>
+      <Text style={[T.body, { color: c.text, flex: 1 }]}>{label}</Text>
+      <Switch value={value} onValueChange={onChange} trackColor={{ true: c.accent, false: c.line }} thumbColor={c.raised} />
+    </View>
+  );
+}
+
+function Chips<V extends string | number>({ c, options, value, label, onPick }: { c: Colors; options: V[]; value: V; label: (v: V) => string; onPick: (v: V) => void }) {
+  return (
+    <View style={styles.chips}>
+      {options.map((o) => (
+        <Pressable
+          key={String(o)}
+          onPress={() => onPick(o)}
+          accessibilityRole="button"
+          accessibilityState={{ selected: o === value }}
+          style={[styles.chip, { borderColor: o === value ? c.accent : c.line, backgroundColor: o === value ? c.accent : c.panel }]}>
+          <Text style={{ color: o === value ? c.accentText : c.text, fontSize: 14, fontWeight: '600' }}>{label(o)}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+export function SettingsScreen({ s, c, prefs, onPrefs, onPaired }: Props) {
   const [code, setCode] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const [allowed, setAllowed] = useState(true);
-  const pairing = store.getPairing();
+  const [pairing, setPairingState] = useState(() => store.getPairing());
   const status = store.getStatus();
 
   useEffect(() => {
@@ -37,6 +66,7 @@ export function SettingsScreen({ s, c, onPaired, onBack }: Props) {
     try {
       await new IrisClient(p).status(); // proves address and token before keeping them
       store.setPairing(p);
+      setPairingState(p);
       setCode('');
       if (!(await hasPermission())) setAllowed(await askPermission());
       await syncNow();
@@ -50,25 +80,47 @@ export function SettingsScreen({ s, c, onPaired, onBack }: Props) {
 
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
-      {onBack ? <Btn label={`‹ ${s.back}`} c={c} onPress={onBack} /> : null}
-      <Text style={[styles.h1, { color: c.text }]}>{pairing ? s.settings : 'Mentor'}</Text>
-      {!pairing ? <Text style={[styles.p, { color: c.muted }]}>{s.appTagline}</Text> : null}
+      <Text style={[T.h1, { color: c.text }]}>{s.tabSettings}</Text>
 
       <View style={[styles.box, { backgroundColor: c.panel, borderColor: c.line }]}>
-        <Text style={[styles.h2, { color: c.text }]}>{s.pairTitle}</Text>
-        {pairing ? <Text style={[styles.p, { color: c.text }]}>{s.pairedWith(describe(pairing))}</Text> : null}
-        <Text style={[styles.p, { color: c.muted }]}>{s.pairHelp}</Text>
+        <Text style={[T.h2, { color: c.text }]}>{s.notifications}</Text>
+        {!allowed ? (
+          <>
+            <Text style={[T.small, { color: c.warn }]}>{s.notifOff}</Text>
+            <Btn label={s.allowNotif} c={c} primary onPress={async () => setAllowed(await askPermission())} />
+          </>
+        ) : null}
+        <Toggle c={c} label={s.remindersOn} value={prefs.scheduleOn} onChange={(v) => onPrefs({ ...prefs, scheduleOn: v })} />
+        <Toggle c={c} label={s.hourly} value={prefs.hourly} onChange={(v) => onPrefs({ ...prefs, hourly: v })} />
+        <Text style={[T.small, { color: c.muted }]}>{s.lead}</Text>
+        <Chips c={c} options={LEADS} value={prefs.lead} label={s.leadOpt} onPick={(v) => onPrefs({ ...prefs, lead: v })} />
+      </View>
+
+      <View style={[styles.box, { backgroundColor: c.panel, borderColor: c.line }]}>
+        <Text style={[T.h2, { color: c.text }]}>{s.theme}</Text>
+        <Chips
+          c={c}
+          options={THEMES}
+          value={prefs.theme}
+          label={(v) => s.themeOpt[v]}
+          onPick={(v) => onPrefs({ ...prefs, theme: v })}
+        />
+      </View>
+
+      <View style={[styles.box, { backgroundColor: c.panel, borderColor: c.line }]}>
+        <Text style={[T.h2, { color: c.text }]}>{s.pairTitle}</Text>
+        {pairing ? <Text style={[T.body, { color: c.good }]}>{s.pairedWith(describe(pairing))}</Text> : null}
+        <Text style={[T.small, { color: c.muted }]}>{s.pairHelp}</Text>
         <TextInput
           value={code}
           onChangeText={setCode}
           placeholder={s.pairPlaceholder}
-          placeholderTextColor={c.muted}
+          placeholderTextColor={c.faint}
           autoCapitalize="none"
           autoCorrect={false}
-          secureTextEntry={false}
-          style={[styles.input, { color: c.text, borderColor: c.line, backgroundColor: c.bg }]}
+          style={[styles.input, { color: c.text, borderColor: c.line, backgroundColor: c.code }]}
         />
-        <View style={styles.row}>
+        <View style={styles.chips}>
           <Btn label={busy ? s.pairing : s.pairButton} c={c} primary disabled={busy || !code.trim()} onPress={pair} />
           {pairing ? (
             <Btn
@@ -76,35 +128,25 @@ export function SettingsScreen({ s, c, onPaired, onBack }: Props) {
               c={c}
               onPress={() => {
                 store.clearAll();
+                setPairingState(null);
                 onPaired();
               }}
             />
           ) : null}
         </View>
-        {msg ? <Text style={[styles.p, { color: c.bad }]}>{msg}</Text> : null}
-      </View>
-
-      <View style={[styles.box, { backgroundColor: c.panel, borderColor: c.line }]}>
-        <Text style={[styles.h2, { color: c.text }]}>{s.notifications}</Text>
-        {!allowed ? (
-          <>
-            <Text style={[styles.p, { color: c.warn }]}>{s.notifOff}</Text>
-            <Btn label={s.allowNotif} c={c} onPress={async () => setAllowed(await askPermission())} />
-          </>
-        ) : null}
-        {status?.plan_at ? <Text style={[styles.p, { color: c.text }]}>{s.planAt(status.plan_at)}</Text> : null}
-        <Text style={[styles.p, { color: c.muted }]}>{s.background}</Text>
+        {msg ? <Text style={[T.small, { color: c.bad }]}>{msg}</Text> : null}
+        {status?.plan_at && pairing ? <Text style={[T.small, { color: c.muted }]}>{s.planAt(status.plan_at)}</Text> : null}
+        {pairing ? <Text style={[T.small, { color: c.muted }]}>{s.background}</Text> : null}
       </View>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { padding: 16, gap: 14, paddingBottom: 48 },
-  h1: { fontSize: 26, fontWeight: '700' },
-  h2: { fontSize: 17, fontWeight: '600' },
-  p: { fontSize: 15, lineHeight: 21 },
-  box: { borderWidth: 1, borderRadius: 12, padding: 14, gap: 10 },
-  input: { borderWidth: 1, borderRadius: 8, padding: 10, fontSize: 14, fontFamily: 'monospace' },
-  row: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
+  page: { padding: 20, gap: 14, paddingBottom: 40 },
+  box: { borderWidth: 1, borderRadius: 14, padding: 16, gap: 10 },
+  toggle: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
+  chips: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
+  chip: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
+  input: { borderWidth: 1, borderRadius: 10, padding: 12, fontSize: 14, fontFamily: 'monospace' },
 });
