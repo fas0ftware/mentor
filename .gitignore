@@ -1,0 +1,16 @@
+node_modules/
+.expo/
+dist/
+web-build/
+android/
+ios/
+*.apk
+*.aab
+coverage/
+.DS_Store
+
+# Secrets never go into git (tokens live on the phone / in ~/.config/iris/token)
+.env
+.env.*
+*.token
+token
