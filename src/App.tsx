@@ -7,15 +7,17 @@ import { deviceStrings } from './lib/i18n';
 import { parseSchedule } from './lib/schedule';
 import * as store from './lib/store';
 import { openTasks } from './lib/tasks';
-import { applySchedule, configureNotifications } from './notifications';
+import { applySchedule, applyStudy, configureNotifications } from './notifications';
+import { parseStudy } from './lib/study';
 import { ScheduleScreen } from './screens/ScheduleScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
+import { StudyScreen } from './screens/StudyScreen';
 import { TasksScreen } from './screens/TasksScreen';
 import { TodayScreen } from './screens/TodayScreen';
 import { useColors, type Colors } from './theme';
 
-type Tab = 'today' | 'schedule' | 'tasks' | 'settings';
-const ICONS: Record<Tab, string> = { today: '◷', schedule: '☰', tasks: '✓', settings: '⚙' };
+type Tab = 'today' | 'study' | 'schedule' | 'tasks' | 'settings';
+const ICONS: Record<Tab, string> = { today: '◷', study: '✎', schedule: '☰', tasks: '✓', settings: '⚙' };
 
 function reapply(prefs: store.Prefs) {
   const items = parseSchedule(store.getScheduleText()).items;
@@ -34,6 +36,7 @@ export default function App() {
     configureNotifications()
       .then(registerBackground)
       .then(() => reapply(store.getPrefs()))
+      .then(() => applyStudy(parseStudy(store.getStudyText())))
       .catch((e) => console.warn('setup', e));
   }, []);
 
@@ -44,7 +47,7 @@ export default function App() {
   };
 
   const badge = store.getPairing() ? openTasks(store.getTasks()).length : 0;
-  const labels: Record<Tab, string> = { today: s.tabToday, schedule: s.tabSchedule, tasks: s.tabTasks, settings: s.tabSettings };
+  const labels: Record<Tab, string> = { today: s.tabToday, study: s.tabStudy, schedule: s.tabSchedule, tasks: s.tabTasks, settings: s.tabSettings };
 
   return (
     <SafeAreaProvider>
@@ -52,6 +55,7 @@ export default function App() {
         <StatusBar style={c.isDark ? 'light' : 'dark'} />
         <View style={{ flex: 1 }}>
           {tab === 'today' ? <TodayScreen s={s} c={c} goSchedule={() => setTab('schedule')} goTasks={() => setTab('tasks')} /> : null}
+          {tab === 'study' ? <StudyScreen s={s} c={c} /> : null}
           {tab === 'schedule' ? <ScheduleScreen s={s} c={c} prefs={prefs} /> : null}
           {tab === 'tasks' ? <TasksScreen s={s} c={c} onSettings={() => setTab('settings')} /> : null}
           {tab === 'settings' ? (

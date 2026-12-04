@@ -4,8 +4,9 @@ import { IrisClient, IrisError, type Task } from './lib/iris';
 import { deviceStrings } from './lib/i18n';
 import * as store from './lib/store';
 import { markSeen, newUrgent, planText } from './lib/tasks';
-import { applySchedule, dismissTask, hasPermission, notifyTask, schedulePlan } from './notifications';
+import { applySchedule, applyStudy, dismissTask, hasPermission, notifyTask, schedulePlan } from './notifications';
 import { parseSchedule } from './lib/schedule';
+import { parseStudy } from './lib/study';
 
 export type SyncResult = { ok: true; tasks: Task[] } | { ok: false; error: string; tasks: Task[] };
 
@@ -29,6 +30,7 @@ export async function syncNow(): Promise<SyncResult> {
     }
     store.setSeen(markSeen(seen, allowed ? fresh : [], tasks));
     await pullSchedule(client);
+    await pullStudy(client);
     return { ok: true, tasks };
   } catch (e) {
     const error = e instanceof IrisError ? e.message : 'unreachable';
@@ -58,4 +60,19 @@ async function pullSchedule(client: IrisClient) {
   } catch {
     /* an older Iris without /api/schedule, or offline: keep the schedule we have */
   }
+}
+
+// The study plan always comes from the computer when one is set there (iris study FILE); a newer
+// file replaces the one here. Ticks are kept: they are by date and position.
+async function pullStudy(client: IrisClient) {
+  try {
+    const { text, updated } = await client.study();
+    if (!text.trim() || updated <= store.getStudyPulled()) return;
+    if (!parseStudy(text).weeks.length) return;
+    store.setStudyText(text);
+    store.setStudyPulled(updated);
+  } catch {
+    /* an older Iris without /api/study, or offline */
+  }
+  await applyStudy(parseStudy(store.getStudyText()));
 }

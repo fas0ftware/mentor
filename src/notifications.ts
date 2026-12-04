@@ -7,10 +7,14 @@ import type { Task } from './lib/iris';
 import { deviceStrings } from './lib/i18n';
 import { parseClock } from './lib/tasks';
 import { reminders, type Item } from './lib/schedule';
+import { addDays, dateKey, dayText, findDay, type Plan } from './lib/study';
 
 const CH_TASKS = 'tasks';
 const CH_PLAN = 'plan';
 const CH_SCHEDULE = 'schedule';
+const CH_STUDY = 'study';
+export const STUDY_PREFIX = 'study|';
+export const STUDY_AT = { hour: 8, minute: 15 };
 export const SCHED_PREFIX = 'sched|';
 export const CATEGORY = 'mentortask'; // letters only: Android category ids
 export const SCHED_CATEGORY = 'mentorsched';
@@ -34,6 +38,7 @@ export async function configureNotifications() {
     await Notifications.setNotificationChannelAsync(CH_TASKS, { name: s.channelTasks, importance: AndroidImportance.HIGH });
     await Notifications.setNotificationChannelAsync(CH_PLAN, { name: s.channelPlan, importance: AndroidImportance.DEFAULT });
     await Notifications.setNotificationChannelAsync(CH_SCHEDULE, { name: s.channelSchedule, importance: AndroidImportance.HIGH });
+    await Notifications.setNotificationChannelAsync(CH_STUDY, { name: s.studyNotif, importance: AndroidImportance.DEFAULT });
   }
   await Notifications.setNotificationCategoryAsync(CATEGORY, [
     { identifier: ACTION_DONE, buttonTitle: s.done, options: { opensAppToForeground: false } },
@@ -114,4 +119,32 @@ export async function applySchedule(items: Item[], opts: { on: boolean; hourly: 
     });
   }
   return list.length;
+}
+
+// A morning note at 08:15 for each of the next 7 days that has lessons ("Bugün 3 sa çalışma" and one
+// line per lesson). Set again after every sync and at start, so the window keeps moving.
+export async function applyStudy(plan: Plan, now = new Date()): Promise<number> {
+  const all = await Notifications.getAllScheduledNotificationsAsync();
+  await Promise.all(
+    all.filter((n) => n.identifier.startsWith(STUDY_PREFIX)).map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)),
+  );
+  if (!plan.weeks.length || !(await hasPermission())) return 0;
+  const s = deviceStrings();
+  let n = 0;
+  for (let i = 0; i < 7; i++) {
+    const date = addDays(dateKey(now), i);
+    const found = findDay(plan, date);
+    if (!found || !found.day.lessons.length) continue;
+    const when = new Date(`${date}T00:00:00`);
+    when.setHours(STUDY_AT.hour, STUDY_AT.minute, 0, 0);
+    if (when.getTime() <= now.getTime()) continue;
+    const { title, body } = dayText(found.day, s);
+    await Notifications.scheduleNotificationAsync({
+      identifier: STUDY_PREFIX + date,
+      content: { title, body },
+      trigger: { type: SchedulableTriggerInputTypes.DATE, date: when, ...(Platform.OS === 'android' ? { channelId: CH_STUDY } : {}) },
+    });
+    n += 1;
+  }
+  return n;
 }

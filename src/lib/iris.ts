@@ -65,6 +65,11 @@ export class IrisClient {
     return this.call<{ text: string; updated: number }>('/api/schedule');
   }
 
+  // Iris 0.6+: the dated study plan (~/.config/iris/study.txt, set with `iris study FILE`).
+  study(): Promise<{ text: string; updated: number }> {
+    return this.call<{ text: string; updated: number }>('/api/study');
+  }
+
   tasks(state: 'open' | 'all' = 'all'): Promise<Task[]> {
     return this.call<Task[]>(`/api/tasks?state=${state}`);
   }

@@ -6,7 +6,7 @@ import type { Status, Task } from './iris';
 
 const K = { pairing: 'pairing', tasks: 'tasks', seen: 'seen', synced: 'synced', status: 'status' };
 // The program and preferences are not part of the pairing: unpairing keeps them.
-const P = { schedule: 'schedule', prefs: 'prefs', checks: 'checks', pulled: 'pulled' };
+const P = { schedule: 'schedule', prefs: 'prefs', checks: 'checks', pulled: 'pulled', study: 'study', studyTicks: 'studyTicks', studyPulled: 'studyPulled' };
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -68,3 +68,12 @@ export function addCheck(day: string, id: string) {
   if (!getChecks(day).includes(id)) toggleCheck(day, id);
 }
 export const getAllChecks = () => read<Record<string, string[]>>(P.checks, {});
+
+// The study plan (Mentor 0.5): its text, the lessons ticked (ids "<date>#<n>", kept for the whole
+// plan) and the computer's plan file time last taken.
+export const getStudyText = () => read<string>(P.study, '');
+export const setStudyText = (t: string) => write(P.study, t);
+export const getStudyTicks = () => read<string[]>(P.studyTicks, []);
+export const setStudyTicks = (t: string[]) => write(P.studyTicks, t.slice(-2000));
+export const getStudyPulled = () => read<number>(P.studyPulled, 0);
+export const setStudyPulled = (t: number) => write(P.studyPulled, t);
