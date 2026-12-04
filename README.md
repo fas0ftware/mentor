@@ -3,7 +3,7 @@
 # Mentor
 
 [![CI](https://github.com/fas0ftware/mentor/actions/workflows/ci.yml/badge.svg)](https://github.com/fas0ftware/mentor/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-0.5.0-blue)
+![Version](https://img.shields.io/badge/version-0.6.0-blue)
 ![Expo](https://img.shields.io/badge/Expo-SDK%2058-000020)
 ![Platform](https://img.shields.io/badge/platform-Android-3DDC84)
 
@@ -26,6 +26,8 @@ In the myth, Athena took the shape of Mentor, an old friend, to tell Telemachus 
 The screenshots are a web build of the app with fictional tasks and the example schedule.
 
 ## What it does
+
+**Look (0.6):** the same cyber look as the computer tools: a night background, neon mint accent, amber for "now", monospace headings, sharp corners. Dark by default; Settings → Theme → Light still gives a light screen.
 
 **Today**
 - **Now**, in large type: what you should be doing, until when, how much is left, a slim progress bar.

@@ -2,15 +2,15 @@
   "expo": {
     "name": "Mentor",
     "slug": "mentor",
-    "version": "0.5.0",
+    "version": "0.6.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "dark",
     "android": {
       "package": "com.fas0ftware.mentor",
       "adaptiveIcon": {
         "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundColor": "#0F1419",
+        "backgroundColor": "#04080D",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "permissions": [
@@ -37,7 +37,7 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 160,
           "resizeMode": "contain",
-          "backgroundColor": "#0F1419"
+          "backgroundColor": "#04080D"
         }
       ],
       [

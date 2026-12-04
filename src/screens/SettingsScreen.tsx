@@ -159,9 +159,9 @@ export function SettingsScreen({ s, c, prefs, onPrefs, onPaired }: Props) {
 
 const styles = StyleSheet.create({
   page: { padding: 20, gap: 14, paddingBottom: 40 },
-  box: { borderWidth: 1, borderRadius: 14, padding: 16, gap: 10 },
+  box: { borderWidth: 1, borderRadius: 4, padding: 16, gap: 10 },
   toggle: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
   chips: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   chip: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
-  input: { borderWidth: 1, borderRadius: 10, padding: 12, fontSize: 14, fontFamily: 'monospace' },
+  input: { borderWidth: 1, borderRadius: 4, padding: 12, fontSize: 14, fontFamily: 'monospace' },
 });

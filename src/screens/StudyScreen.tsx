@@ -198,7 +198,7 @@ const styles = StyleSheet.create({
   page: { padding: 20, paddingBottom: 40, gap: 12 },
   headRow: { flexDirection: 'row', alignItems: 'center' },
   label: { letterSpacing: 1.2, fontWeight: '700', marginBottom: 6 },
-  card: { borderWidth: 1, borderRadius: 16, padding: 16, gap: 2 },
+  card: { borderWidth: 1, borderRadius: 4, padding: 16, gap: 2 },
   row: { flexDirection: 'row', gap: 12, paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth, alignItems: 'flex-start' },
   box: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
   struck: { textDecorationLine: 'line-through' },

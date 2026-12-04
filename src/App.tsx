@@ -96,6 +96,6 @@ const styles = StyleSheet.create({
   tab: { flex: 1, alignItems: 'center', paddingVertical: 4, minHeight: 52, justifyContent: 'center' },
   icon: { fontSize: 20, lineHeight: 24 },
   tabLabel: { fontSize: 12, marginTop: 2 },
-  badge: { position: 'absolute', right: -12, top: -4, minWidth: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  badge: { position: 'absolute', right: -12, top: -4, minWidth: 18, height: 18, borderRadius: 3, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   badgeText: { fontSize: 11, fontWeight: '700' },
 });

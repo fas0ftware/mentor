@@ -112,8 +112,8 @@ export function ScheduleScreen({ s, c, prefs }: { s: Strings; c: Colors; prefs: 
 const styles = StyleSheet.create({
   page: { padding: 20, paddingBottom: 40, gap: 12 },
   row: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
-  editor: { minHeight: 300, borderWidth: 1, borderRadius: 12, padding: 12, fontFamily: mono, fontSize: 14, lineHeight: 21 },
-  box: { borderWidth: 1, borderRadius: 12, padding: 12, gap: 6 },
+  editor: { minHeight: 300, borderWidth: 1, borderRadius: 4, padding: 12, fontFamily: mono, fontSize: 14, lineHeight: 21 },
+  box: { borderWidth: 1, borderRadius: 4, padding: 12, gap: 6 },
   days: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7, minWidth: 44, alignItems: 'center' },
   previewRow: { flexDirection: 'row', gap: 8, alignItems: 'baseline' },

@@ -1,27 +1,26 @@
-// Easy on the eyes: no pure black or white, warm text, low-contrast lines, one calm accent
-// (sage) and one warm one (amber) for "now". Text and accents keep at least 4.5:1 against the
+// The cyber look (0.6, the same as the computer tools): a night background, neon mint accent,
+// amber for "now", monospace headings, sharp corners. Dark unless "light" is picked in Settings. Text and accents keep at least 4.5:1 against the
 // background and panels in both themes; the faint grey (past times) keeps 3:1.
-import { useColorScheme } from 'react-native';
 import type { Priority } from './lib/iris';
 
 const dark = {
   isDark: true,
-  bg: '#15171C',
-  panel: '#1D2027',
-  raised: '#242832',
-  text: '#E9E4DA',
-  muted: '#A09B90',
-  faint: '#7A766E',
-  line: '#2C3039',
-  accent: '#8CC0A8',
-  accentText: '#15171C',
-  now: '#E8B86D',
-  nowSoft: '#3A3226',
-  code: '#191B20',
-  warn: '#E8B86D',
-  bad: '#E59A8E',
-  good: '#8CC0A8',
-  prio: { min: '#7D7A73', low: '#8CC0A8', default: '#94B6DB', high: '#E8B86D', urgent: '#E59A8E' } as Record<Priority, string>,
+  bg: '#04080D',
+  panel: '#0A121B',
+  raised: '#0F1A26',
+  text: '#DCECF7',
+  muted: '#8AA1B4',
+  faint: '#63798B',
+  line: '#1A2B3C',
+  accent: '#4DFFB0',
+  accentText: '#03070B',
+  now: '#FFB547',
+  nowSoft: '#2A2111',
+  code: '#070D14',
+  warn: '#FFB547',
+  bad: '#FF6B7A',
+  good: '#4DFFB0',
+  prio: { min: '#63798B', low: '#4DFFB0', default: '#5CC8FF', high: '#FFB547', urgent: '#FF6B7A' } as Record<Priority, string>,
 };
 
 const light: typeof dark = {
@@ -47,18 +46,16 @@ const light: typeof dark = {
 export type Colors = typeof dark;
 
 export function useColors(pref: 'system' | 'dark' | 'light' = 'system'): Colors {
-  const system = useColorScheme();
-  const isDark = pref === 'system' ? system !== 'light' : pref === 'dark';
-  return isDark ? dark : light;
+  return pref === 'light' ? light : dark;
 }
 
 export const mono = 'monospace';
 
 export const type = {
   hero: { fontSize: 30, fontWeight: '700' as const, lineHeight: 36 },
-  h1: { fontSize: 24, fontWeight: '700' as const, lineHeight: 30 },
-  h2: { fontSize: 18, fontWeight: '600' as const, lineHeight: 24 },
+  h1: { fontSize: 22, fontWeight: '700' as const, lineHeight: 28, fontFamily: mono, letterSpacing: 2 },
+  h2: { fontSize: 15, fontWeight: '700' as const, lineHeight: 22, fontFamily: mono, letterSpacing: 1.5 },
   body: { fontSize: 16, lineHeight: 24 },
   small: { fontSize: 14, lineHeight: 20 },
-  tiny: { fontSize: 12, lineHeight: 16 },
+  tiny: { fontSize: 12, lineHeight: 16, fontFamily: mono, letterSpacing: 1 },
 };
