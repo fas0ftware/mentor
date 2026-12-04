@@ -1,5 +1,13 @@
 // Turkish when the phone is in Turkish, English otherwise.
 
+// 200 -> "3 sa 20 dk" / "3 h 20 min"
+function hm(min: number, lang: 'tr' | 'en'): string {
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  const [H, M] = lang === 'tr' ? ['sa', 'dk'] : ['h', 'min'];
+  return [h ? `${h} ${H}` : '', m || !h ? `${m} ${M}` : ''].filter(Boolean).join(' ');
+}
+
 const tr = {
   appTagline: 'Bugün ne yapmalısın',
   planTitle: (n: number) => `Bugünün işleri: ${n}`,
@@ -90,6 +98,31 @@ const tr = {
   tickAction: 'Tamam ✓',
   weekTitle: 'Son 7 gün',
   weekPercent: (p: number) => `%${p} tamamlandı`,
+  tabStudy: 'Ders',
+  studyTitle: (min: number) => `Bugün ${hm(min, 'tr')} çalışma`,
+  minutes: (m: number) => `${m} dk`,
+  studyToday: 'Bugünün dersleri',
+  studyRest: 'Bugün ders yok. Dinlen.',
+  studyTomorrow: 'Yarın',
+  studyGoals: 'Bu haftanın hedefleri',
+  studyBehind: (n: number) => `Bu haftadan kalan ${n} ders`,
+  studyProgress: 'İlerleme',
+  studyDue: (done: number, due: number, total: number) => `${done}/${due} · toplam ${total}`,
+  studyStreak: (n: number) => (n ? `${n} gün üst üste tamam` : 'Bugünü bitir, seri başlasın'),
+  studyWeek: (no: number, title: string) => `${no}. hafta${title ? ` · ${title}` : ''}`,
+  studyLeft: (min: number) => `${hm(min, 'tr')} kaldı`,
+  studyAllDone: 'Bugünün hepsi tamam. Helal olsun.',
+  studyNone: 'Henüz bir ders planın yok.',
+  studyNoneHelp:
+    'Bilgisayarda: cd ~/.local/share/iris && python3 -m iris study /run/media/z/Z/Ders/plan/plan.txt. Eşleşmişsen telefon bir sonraki eşitlemede alır. Ya da plan.txt\'nin içeriğini kopyalayıp buraya yapıştır.',
+  studyPaste: 'Panodan yapıştır',
+  studyPasted: (weeks: number) => `Plan alındı: ${weeks} hafta.`,
+  studyPasteFailed: 'Panoda bir ders planı bulunamadı.',
+  studyBefore: (date: string) => `Plan ${date} günü başlıyor.`,
+  studyAfter: 'Plan bitti. Tebrikler!',
+  studyFromComputer: 'Ders planı bilgisayardan alınıyor (iris study).',
+  studyNotif: 'Ders planı',
+  studyFile: (f: string) => `not: Ders/${f}`,
 };
 
 export type Strings = typeof tr;
@@ -183,6 +216,31 @@ const en: Strings = {
   tickAction: 'Done ✓',
   weekTitle: 'Last 7 days',
   weekPercent: (p) => `${p}% done`,
+  tabStudy: 'Study',
+  studyTitle: (min) => `Today's study: ${hm(min, 'en')}`,
+  minutes: (m) => `${m} min`,
+  studyToday: "Today's lessons",
+  studyRest: 'No lessons today. Rest.',
+  studyTomorrow: 'Tomorrow',
+  studyGoals: "This week's goals",
+  studyBehind: (n) => `${n} lessons left from this week`,
+  studyProgress: 'Progress',
+  studyDue: (done, due, total) => `${done}/${due} · ${total} in all`,
+  studyStreak: (n) => (n ? `${n} days in a row` : 'Finish today to start a streak'),
+  studyWeek: (no, title) => `Week ${no}${title ? ` · ${title}` : ''}`,
+  studyLeft: (min) => `${hm(min, 'en')} left`,
+  studyAllDone: 'All done for today. Well done.',
+  studyNone: 'No study plan yet.',
+  studyNoneHelp:
+    "On the computer: cd ~/.local/share/iris && python3 -m iris study plan.txt. If paired, the phone takes it at the next sync. Or copy plan.txt's text and paste it here.",
+  studyPaste: 'Paste from clipboard',
+  studyPasted: (weeks) => `Plan taken: ${weeks} weeks.`,
+  studyPasteFailed: 'No study plan found on the clipboard.',
+  studyBefore: (date) => `The plan starts on ${date}.`,
+  studyAfter: 'The plan is over. Congratulations!',
+  studyFromComputer: 'The study plan comes from the computer (iris study).',
+  studyNotif: 'Study plan',
+  studyFile: (f) => `note: Ders/${f}`,
 };
 
 export function pick(locale: string | undefined): Strings {
