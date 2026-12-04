@@ -3,7 +3,7 @@
 # Mentor
 
 [![CI](https://github.com/fas0ftware/mentor/actions/workflows/ci.yml/badge.svg)](https://github.com/fas0ftware/mentor/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-0.4.1-blue)
+![Version](https://img.shields.io/badge/version-0.5.0-blue)
 ![Expo](https://img.shields.io/badge/Expo-SDK%2058-000020)
 ![Platform](https://img.shields.io/badge/platform-Android-3DDC84)
 
@@ -32,6 +32,23 @@ The screenshots are a web build of the app with fictional tasks and the example 
 - **Next**: what comes after it and in how long.
 - **The day** as a timeline; the current part is highlighted, past parts fade, tap one to tick it.
 - **The last 7 days**: a small bar per day, how much of the schedule you ticked.
+
+**Study** (0.5)
+- A **dated study plan**: which lessons on which day ("Software 90 min · Terminal and bash (1/4)"),
+  with the week's goals. Written on the computer by a planner script and set with `iris study plan.txt`
+  (Iris 0.6, `GET /api/study`); the phone takes it at the next sync. Unpaired, paste it.
+- **Tick each lesson**; what is left from earlier in the week is listed to catch up on.
+- **A streak** of complete days, **progress per subject** (done, due so far, in all), tomorrow at a glance.
+- **A morning note at 08:15** with the day's lessons, for the next 7 days.
+
+Plan format (one file, plain text):
+```
+# Hafta 1 · 2026-12-07 · Phase A
+! A goal for this week
+2026-12-07 Pzt
+Yazılım 90 | Terminal and bash (1/4) | Yazilim/02-terminal.md
+Spor 30 | Calisthenics, 3 rounds
+```
 
 **Schedule**
 - Write or paste your program, add the example, or **load a text or JSON file**. Lines the app
@@ -119,7 +136,8 @@ installed APK.
 
 ```
 index.ts                 defines the background tasks, then starts the app
-src/App.tsx              tabs: Today, Schedule, Tasks, Settings
+src/App.tsx              tabs: Today, Study, Schedule, Tasks, Settings
+src/lib/study.ts         parse a study plan, progress, streak, the morning note (tested)
 src/lib/schedule.ts      parse a schedule, now/next, the weekly reminders (tested)
 src/sync.ts              one sync: fetch, keep, announce new urgent tasks, refresh the plan
 src/background.ts        periodic sync and the notification buttons (app closed)
@@ -135,6 +153,7 @@ tools/check_secrets.py   CI guard: no tokens or home addresses in the code
 - [x] A daily schedule with reminders at every part and every hour (0.2)
 - [x] The schedule written on the computer, taken through Iris (0.3)
 - [x] Tick from the reminder, the last 7 days (0.4)
+- [x] A dated study plan with daily lessons, goals, progress and a streak (0.5)
 - [ ] Reach Iris away from home (through ntfy's push or a tunnel you control)
 - [ ] A widget with the top three tasks
 - [ ] Pair by scanning a QR code on the Iris page
