@@ -16,7 +16,7 @@ import { TasksScreen } from './screens/TasksScreen';
 import { TodayScreen } from './screens/TodayScreen';
 import { HeroScreen } from './screens/HeroScreen';
 import { Avatar } from './screens/Avatar';
-import { currentHero, useHero } from './heroState';
+import { currentHero, lookOf, useHero } from './heroState';
 import { titleIndex } from './lib/hero';
 import { mono } from './theme';
 import { useColors, type Colors } from './theme';
@@ -81,37 +81,39 @@ export default function App() {
   );
 }
 
-// "LEVEL UP!" once, when the level or the avatar stage went up since it was last shown. Going down
-// (a broken streak) is only remembered, not announced.
+// "LEVEL UP!" once, when the level went up or the class changed since it was last shown. Going down
+// (XP lost to missed days) is only remembered, not announced.
 function LevelUp({ s, c }: { s: ReturnType<typeof deviceStrings>; c: Colors }) {
   const h = useHero();
-  const [shown, setShown] = useState<null | { level: boolean; stage: boolean }>(null);
+  const clsId = `${h.cls.key}/${h.cls.tier}`;
+  const [shown, setShown] = useState<null | { level: boolean; cls: boolean }>(null);
   useEffect(() => {
     const check = () => {
       const now = currentHero();
+      const id = `${now.cls.key}/${now.cls.tier}`;
       const seen = store.getHeroSeen();
       const level = now.level > seen.level;
-      const stage = now.stage.index > seen.stage;
-      if (level || stage) setShown({ level, stage });
-      if (now.level !== seen.level || now.stage.index !== seen.stage) store.setHeroSeen({ level: now.level, stage: now.stage.index });
+      const cls = seen.cls !== undefined && seen.cls !== id && now.cls.key !== 'potato';
+      if (level || cls) setShown({ level, cls });
+      if (now.level !== seen.level || seen.cls !== id) store.setHeroSeen({ level: now.level, cls: id });
     };
     check();
     const sub = AppState.addEventListener('change', (st) => st === 'active' && check());
     return () => sub.remove();
-  }, [h.level, h.stage.index]);
+  }, [h.level, clsId]);
   if (!shown) return null;
   return (
     <Modal transparent animationType="fade" visible onRequestClose={() => setShown(null)}>
       <View style={styles.scrim}>
         <View style={[styles.levelCard, { backgroundColor: c.panel, borderColor: c.accent }]}>
-          <Text style={[styles.levelTitle, { color: c.accent }]}>{shown.level ? s.levelUp : s.stageUp}</Text>
+          <Text style={[styles.levelTitle, { color: c.accent }]}>{shown.cls ? s.classUp : s.levelUp}</Text>
           <View style={[styles.levelAvatar, { backgroundColor: c.raised, borderColor: c.line }]}>
-            <Avatar stage={h.stage.index} size={140} accent={c.accent} />
+            <Avatar look={lookOf(h)} size={140} accent={c.accent} />
           </View>
           <Text style={{ color: c.text, fontSize: 20, fontWeight: '700', fontFamily: mono, textAlign: 'center' }}>
             {s.levelUpBody(h.level, s.heroTitles[titleIndex(h.level)])}
           </Text>
-          <Text style={{ color: c.muted, fontSize: 15, textAlign: 'center' }}>{s.heroStages[h.stage.stage.key][0]}</Text>
+          <Text style={{ color: c.muted, fontSize: 15, textAlign: 'center' }}>{s.heroClasses[h.cls.key].names[h.cls.tier]}</Text>
           <Pressable
             accessibilityRole="button"
             onPress={() => setShown(null)}

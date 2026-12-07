@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { dayKey } from './lib/schedule';
 import { hero, parseBase, type Hero } from './lib/hero';
+import type { Look } from './screens/Avatar';
 import * as store from './lib/store';
 import { parseStudy } from './lib/study';
 
@@ -34,4 +35,8 @@ export function useHero(): Hero {
     };
   }, []);
   return h;
+}
+
+export function lookOf(h: Hero): Look {
+  return { key: h.cls.key, main: h.cls.main, second: h.cls.second, tier: h.cls.tier, fitness: h.fitness, streak: h.streak, tired: h.tired };
 }

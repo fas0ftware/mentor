@@ -2,13 +2,13 @@
 // sheet and the level test's starting values.
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { heroChanged, useHero } from '../heroState';
-import { STAGES, titleIndex, parseBase } from '../lib/hero';
+import { heroChanged, lookOf, useHero } from '../heroState';
+import { CLASS_KEYS, STATS, TIER_AT, parseBase, titleIndex, type StatKey } from '../lib/hero';
 import type { Strings } from '../lib/i18n';
 import { dayKey } from '../lib/schedule';
 import * as store from '../lib/store';
 import { mono, type as T, type Colors } from '../theme';
-import { Avatar } from './Avatar';
+import { Avatar, previewLook } from './Avatar';
 import { Btn } from './TaskCard';
 
 // D&D modifier: 10 is average, every 2 points is ±1.
@@ -23,10 +23,14 @@ export function HeroScreen({ s, c }: { s: Strings; c: Colors }) {
   const [garden, setGarden] = useState(store.getGarden);
   const [baseText, setBaseText] = useState(store.getHeroBase);
   const [note, setNote] = useState('');
+  const [gallery, setGallery] = useState(false);
   const gardenToday = garden.includes(today);
-  const [stageName, stageText] = s.heroStages[h.stage.stage.key];
+  const cls = s.heroClasses[h.cls.key];
+  const className = cls.names[h.cls.tier];
+  const statName = (k: StatKey | null) => (k ? s.heroStatNames[k][0] : '');
   const title = s.heroTitles[titleIndex(h.level)];
   const upper = (t: string) => t.toLocaleUpperCase(s.lang === 'tr' ? 'tr' : undefined);
+  const nextTier = h.cls.key !== 'potato' && h.cls.tier < 2 ? TIER_AT[h.cls.tier + 1] : null;
 
   const saveBase = () => {
     const { base, bad } = parseBase(baseText);
@@ -37,34 +41,44 @@ export function HeroScreen({ s, c }: { s: Strings; c: Colors }) {
 
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.page}>
-      {/* the avatar and the level */}
+      {/* the avatar, class and level */}
       <View style={[styles.card, styles.heroCard, { backgroundColor: c.panel, borderColor: c.line }]}>
         <View style={[styles.stageGlow, { backgroundColor: c.raised, borderColor: c.line }]}>
-          <Avatar stage={h.stage.index} size={150} accent={c.accent} />
+          <Avatar look={lookOf(h)} size={150} accent={c.accent} />
         </View>
         <View style={{ flex: 1, gap: 4 }}>
-          <Text style={[T.tiny, { color: c.accent }]}>{upper(s.heroLevel(h.level))}</Text>
-          <Text style={[T.h1, { color: c.text, letterSpacing: 1 }]}>{stageName}</Text>
-          <Text style={[T.small, { color: c.muted }]}>{title}</Text>
+          <Text style={[T.tiny, { color: c.accent }]}>{upper(s.heroLevel(h.level))} · {upper(title)}</Text>
+          <Text style={[T.h1, { color: c.text, letterSpacing: 1, fontSize: 20 }]}>{className}</Text>
+          {h.cls.main ? (
+            <Text style={[T.tiny, { color: c.muted }]}>
+              {s.heroClassFrom(statName(h.cls.main), h.cls.key === 'polymath' ? null : statName(h.cls.second))} · {s.heroTier(h.cls.tier)}
+            </Text>
+          ) : null}
           <View style={[styles.xpTrack, { backgroundColor: c.code, borderColor: c.line }]}>
             <View style={[styles.xpFill, { width: `${Math.round((100 * h.into) / h.need)}%`, backgroundColor: c.accent }]} />
           </View>
           <Text style={[T.tiny, { color: c.muted }]}>{s.heroXp(h.into, h.need)} · {s.heroTotalXp(h.xp)}</Text>
           <View style={styles.streakRow}>
-            <Text style={[styles.flame, { color: h.streak ? c.now : c.faint }]}>🔥</Text>
+            <Text style={[styles.flame, { color: h.streak ? c.now : c.faint }]}>{h.streak ? '🔥' : '·'}</Text>
             <Text style={[T.body, { color: c.text, fontWeight: '700' }]}>{s.heroStreak(h.streak)}</Text>
             <Text style={[T.small, { color: c.muted }]}> · {s.heroBest(h.best)}</Text>
           </View>
         </View>
       </View>
-      <Text style={[T.small, { color: c.muted, marginTop: -4 }]}>{stageText}</Text>
+      <Text style={[T.small, { color: c.muted, marginTop: -4 }]}>{cls.about}</Text>
       <Text style={[T.small, { color: c.text }]}>
-        {h.stage.next ? s.heroNextStage(h.stage.next.at - h.streak, s.heroStages[h.stage.next.key][0]) : s.heroMaxStage}
+        {nextTier !== null ? s.heroNextTier(nextTier, cls.names[h.cls.tier + 1]) : h.cls.key === 'potato' ? '' : s.heroTopTier}
       </Text>
 
-      {/* today and garden days */}
-      <View style={[styles.card, { backgroundColor: c.panel, borderColor: c.line, gap: 10 }]}>
+      {/* the streak: what it gives, what it cost; today; garden days */}
+      <View style={[styles.card, { backgroundColor: c.panel, borderColor: c.line, gap: 8 }]}>
         <Text style={[T.body, { color: h.todayXp ? c.good : c.muted, fontWeight: '600' }]}>{s.heroToday(h.todayXp)}</Text>
+        <Text style={[T.small, { color: h.bonus ? c.now : c.muted }]}>
+          {h.bonus ? `🔥 ${s.heroBonus(Math.round(h.bonus * 100))}` : s.heroNoBonus}
+          {h.bonusXp ? ` · ${s.heroBonusTotal(h.bonusXp)}` : ''}
+        </Text>
+        {h.tired ? <Text style={[T.small, { color: c.bad, fontWeight: '600' }]}>💤 {s.heroTired}</Text> : null}
+        {h.missed ? <Text style={[T.small, { color: c.bad }]}>{s.heroLost(h.missed, h.lostXp)}</Text> : null}
         <Pressable
           accessibilityRole="switch"
           accessibilityState={{ checked: gardenToday }}
@@ -88,8 +102,9 @@ export function HeroScreen({ s, c }: { s: Strings; c: Colors }) {
       <View style={styles.sheet}>
         {h.stats.map((st) => {
           const [abbr, source] = s.heroStatNames[st.key];
+          const lead = st.key === h.cls.main || st.key === h.cls.second;
           return (
-            <View key={st.key} style={[styles.stat, { backgroundColor: c.panel, borderColor: st.value ? c.accent : c.line }]}>
+            <View key={st.key} style={[styles.stat, { backgroundColor: c.panel, borderColor: lead ? c.accent : c.line, borderWidth: lead ? 2 : 1 }]}>
               <Text style={[T.tiny, { color: c.accent, fontWeight: '700' }]}>{abbr}</Text>
               <Text style={[styles.statValue, { color: c.text }]}>{st.value}</Text>
               <View style={[styles.mod, { borderColor: c.line, backgroundColor: c.code }]}>
@@ -106,22 +121,48 @@ export function HeroScreen({ s, c }: { s: Strings; c: Colors }) {
       </View>
       {h.stats.every((st) => st.base === 0) ? <Text style={[T.small, { color: c.muted }]}>{s.heroBaseNote}</Text> : null}
 
-      {/* the avatar's road */}
-      <Text style={[T.h2, { color: c.text, marginTop: 6 }]}>{upper(s.heroRoad)}</Text>
+      {/* this class's path, or where a potato can go */}
+      <Text style={[T.h2, { color: c.text, marginTop: 6 }]}>{upper(s.heroPath)}</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-        {STAGES.map((st, n) => {
-          const reached = n <= h.stage.index;
+        {(h.cls.key === 'potato' ? STATS.map((k) => ({ key: k as string, tier: 0, at: null as number | null })) : [0, 1, 2].map((t) => ({ key: h.cls.key, tier: t, at: TIER_AT[t] as number | null }))).map((p) => {
+          const reached = h.cls.key !== 'potato' && p.tier <= h.cls.tier;
+          const here = h.cls.key !== 'potato' && p.tier === h.cls.tier;
           return (
-            <View key={st.key} style={[styles.road, { backgroundColor: c.panel, borderColor: n === h.stage.index ? c.accent : c.line, opacity: reached ? 1 : 0.55 }]}>
-              <Avatar stage={n} size={64} accent={c.accent} />
+            <View key={`${p.key}${p.tier}`} style={[styles.road, { backgroundColor: c.panel, borderColor: here ? c.accent : c.line, opacity: reached || h.cls.key === 'potato' ? 1 : 0.55 }]}>
+              <Avatar look={here ? lookOf(h) : previewLook(p.key, p.tier)} size={64} accent={c.accent} />
               <Text style={[T.tiny, { color: reached ? c.text : c.muted, letterSpacing: 0, textAlign: 'center' }]} numberOfLines={2}>
-                {s.heroStages[st.key][0]}
+                {s.heroClasses[p.key].names[p.tier]}
               </Text>
-              <Text style={[T.tiny, { color: c.faint, letterSpacing: 0 }]}>{s.heroDays(st.at)}</Text>
+              <Text style={[T.tiny, { color: c.faint, letterSpacing: 0 }]}>{p.at !== null ? s.heroLevel(p.at) : s.heroStatNames[p.key][0]}</Text>
             </View>
           );
         })}
       </ScrollView>
+
+      {/* every class */}
+      <Pressable accessibilityRole="button" onPress={() => setGallery(!gallery)} style={styles.galleryHead}>
+        <Text style={[T.h2, { color: c.text, flex: 1 }]}>{upper(s.heroGallery)} ({CLASS_KEYS.length - 1})</Text>
+        <Text style={[T.small, { color: c.accent, fontWeight: '700' }]}>{gallery ? s.heroHide : s.heroShow}</Text>
+      </Pressable>
+      {gallery ? (
+        <View style={{ gap: 8 }}>
+          <Text style={[T.small, { color: c.muted }]}>{s.heroGalleryHelp}</Text>
+          {CLASS_KEYS.filter((k) => k !== 'potato').map((key) => {
+            const info = s.heroClasses[key];
+            const stats = key === 'polymath' ? '3 × 6+' : key.split('+').map((x) => s.heroStatNames[x][0]).join(' + ');
+            return (
+              <View key={key} style={[styles.classRow, { backgroundColor: c.panel, borderColor: key === h.cls.key ? c.accent : c.line }]}>
+                <Avatar look={previewLook(key, 1)} size={48} accent={c.accent} />
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={[T.tiny, { color: c.accent, fontWeight: '700' }]}>{stats}</Text>
+                  <Text style={[T.small, { color: c.text, fontWeight: '600' }]}>{info.names.join(' → ')}</Text>
+                  <Text style={[T.tiny, { color: c.muted, letterSpacing: 0 }]}>{info.about}</Text>
+                </View>
+              </View>
+            );
+          })}
+        </View>
+      ) : null}
 
       {/* the level test */}
       <View style={[styles.card, { backgroundColor: c.panel, borderColor: c.line, gap: 8, marginTop: 6 }]}>
@@ -154,12 +195,12 @@ export function HeroStrip({ s, c, onPress }: { s: Strings; c: Colors; onPress: (
       onPress={onPress}
       style={({ pressed }) => [styles.strip, { backgroundColor: c.panel, borderColor: c.line }, pressed && { opacity: 0.75 }]}>
       <View style={[styles.mini, { backgroundColor: c.raised }]}>
-        <Avatar stage={h.stage.index} size={44} accent={c.accent} />
+        <Avatar look={lookOf(h)} size={44} accent={c.accent} />
       </View>
       <View style={{ flex: 1, gap: 4 }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
           <Text style={{ color: c.accent, fontFamily: mono, fontWeight: '700', fontSize: 15 }}>LV {h.level}</Text>
-          <Text style={[T.small, { color: c.muted, flex: 1 }]} numberOfLines={1}>{s.heroStages[h.stage.stage.key][0]}</Text>
+          <Text style={[T.small, { color: c.muted, flex: 1 }]} numberOfLines={1}>{s.heroClasses[h.cls.key].names[h.cls.tier]}</Text>
           <Text style={[T.small, { color: h.streak ? c.now : c.faint, fontWeight: '700' }]}>🔥 {h.streak}</Text>
         </View>
         <View style={[styles.xpTrack, { backgroundColor: c.code, borderColor: c.line, height: 8 }]}>
@@ -188,7 +229,9 @@ const styles = StyleSheet.create({
   statTrack: { height: 4, alignSelf: 'stretch', borderRadius: 2, overflow: 'hidden', marginTop: 4 },
   statFill: { height: 4 },
   statSource: { fontSize: 11, lineHeight: 14, textAlign: 'center' },
-  road: { width: 92, borderWidth: 1, borderRadius: 4, padding: 8, alignItems: 'center', gap: 2 },
+  galleryHead: { flexDirection: 'row', alignItems: 'center', marginTop: 6, paddingVertical: 4 },
+  classRow: { flexDirection: 'row', gap: 10, alignItems: 'center', borderWidth: 1, borderRadius: 4, padding: 8 },
+  road: { width: 96, borderWidth: 1, borderRadius: 4, padding: 8, alignItems: 'center', gap: 2 },
   input: { borderWidth: 1, borderRadius: 4, padding: 10, fontFamily: mono, fontSize: 14 },
   strip: { flexDirection: 'row', gap: 12, alignItems: 'center', borderWidth: 1, borderRadius: 4, padding: 10 },
   mini: { width: 52, height: 62, borderRadius: 4, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
