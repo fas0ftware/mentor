@@ -6,7 +6,8 @@ import type { Status, Task } from './iris';
 
 const K = { pairing: 'pairing', tasks: 'tasks', seen: 'seen', synced: 'synced', status: 'status' };
 // The program and preferences are not part of the pairing: unpairing keeps them.
-const P = { schedule: 'schedule', prefs: 'prefs', checks: 'checks', pulled: 'pulled', study: 'study', studyTicks: 'studyTicks', studyPulled: 'studyPulled' };
+const P = { schedule: 'schedule', prefs: 'prefs', checks: 'checks', pulled: 'pulled', study: 'study', studyTicks: 'studyTicks', studyPulled: 'studyPulled',
+  checkCounts: 'checkCounts', garden: 'garden', heroBase: 'heroBase', heroSeen: 'heroSeen' };
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -54,6 +55,10 @@ export function toggleCheck(day: string, id: string): string[] {
   if (list.has(id)) list.delete(id);
   else list.add(id);
   all[day] = [...list];
+  // The character's XP needs every day, so the count per day is kept for good (the ids only 14 days).
+  const counts = getCheckCounts();
+  counts[day] = list.size;
+  write(P.checkCounts, counts);
   const keep = Object.keys(all).sort().slice(-14);
   write(P.checks, Object.fromEntries(keep.map((k) => [k, all[k]])));
   return all[day];
@@ -77,3 +82,24 @@ export const getStudyTicks = () => read<string[]>(P.studyTicks, []);
 export const setStudyTicks = (t: string[]) => write(P.studyTicks, t.slice(-2000));
 export const getStudyPulled = () => read<number>(P.studyPulled, 0);
 export const setStudyPulled = (t: number) => write(P.studyPulled, t);
+
+// The character (0.7). Ticks per day for good; days before 0.7 come from the 14 kept above.
+export function getCheckCounts(): Record<string, number> {
+  const counts = read<Record<string, number>>(P.checkCounts, {});
+  for (const [day, ids] of Object.entries(getAllChecks())) if (!(day in counts)) counts[day] = ids.length;
+  return counts;
+}
+// Garden days: no program, the streak skips them.
+export const getGarden = () => read<string[]>(P.garden, []);
+export function toggleGarden(day: string): string[] {
+  const g = getGarden();
+  const next = g.includes(day) ? g.filter((d) => d !== day) : [...g, day].sort().slice(-400);
+  write(P.garden, next);
+  return next;
+}
+// The level test's result ("STR 6, INT 3"): the stats' starting values. Empty = all 0.
+export const getHeroBase = () => read<string>(P.heroBase, '');
+export const setHeroBase = (t: string) => write(P.heroBase, t);
+// The level and avatar stage last shown, so a level up is announced once.
+export const getHeroSeen = () => read<{ level: number; stage: number }>(P.heroSeen, { level: 0, stage: 0 });
+export const setHeroSeen = (v: { level: number; stage: number }) => write(P.heroSeen, v);
