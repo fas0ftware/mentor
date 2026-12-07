@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppState, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { registerBackground } from './background';
@@ -14,10 +14,15 @@ import { SettingsScreen } from './screens/SettingsScreen';
 import { StudyScreen } from './screens/StudyScreen';
 import { TasksScreen } from './screens/TasksScreen';
 import { TodayScreen } from './screens/TodayScreen';
+import { HeroScreen } from './screens/HeroScreen';
+import { Avatar } from './screens/Avatar';
+import { currentHero, useHero } from './heroState';
+import { titleIndex } from './lib/hero';
+import { mono } from './theme';
 import { useColors, type Colors } from './theme';
 
-type Tab = 'today' | 'study' | 'schedule' | 'tasks' | 'settings';
-const ICONS: Record<Tab, string> = { today: '◷', study: '✎', schedule: '☰', tasks: '✓', settings: '⚙' };
+type Tab = 'today' | 'hero' | 'study' | 'schedule' | 'tasks' | 'settings';
+const ICONS: Record<Tab, string> = { today: '◷', hero: '⚔', study: '✎', schedule: '☰', tasks: '✓', settings: '⚙' };
 
 function reapply(prefs: store.Prefs) {
   const items = parseSchedule(store.getScheduleText()).items;
@@ -47,14 +52,15 @@ export default function App() {
   };
 
   const badge = store.getPairing() ? openTasks(store.getTasks()).length : 0;
-  const labels: Record<Tab, string> = { today: s.tabToday, study: s.tabStudy, schedule: s.tabSchedule, tasks: s.tabTasks, settings: s.tabSettings };
+  const labels: Record<Tab, string> = { today: s.tabToday, hero: s.tabHero, study: s.tabStudy, schedule: s.tabSchedule, tasks: s.tabTasks, settings: s.tabSettings };
 
   return (
     <SafeAreaProvider>
       <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={['top', 'left', 'right']}>
         <StatusBar style={c.isDark ? 'light' : 'dark'} />
         <View style={{ flex: 1 }}>
-          {tab === 'today' ? <TodayScreen s={s} c={c} goSchedule={() => setTab('schedule')} goTasks={() => setTab('tasks')} /> : null}
+          {tab === 'today' ? <TodayScreen s={s} c={c} goSchedule={() => setTab('schedule')} goTasks={() => setTab('tasks')} goHero={() => setTab('hero')} /> : null}
+          {tab === 'hero' ? <HeroScreen s={s} c={c} /> : null}
           {tab === 'study' ? <StudyScreen s={s} c={c} /> : null}
           {tab === 'schedule' ? <ScheduleScreen s={s} c={c} prefs={prefs} /> : null}
           {tab === 'tasks' ? <TasksScreen s={s} c={c} onSettings={() => setTab('settings')} /> : null}
@@ -70,7 +76,51 @@ export default function App() {
           ))}
         </View>
       </SafeAreaView>
+      <LevelUp s={s} c={c} />
     </SafeAreaProvider>
+  );
+}
+
+// "LEVEL UP!" once, when the level or the avatar stage went up since it was last shown. Going down
+// (a broken streak) is only remembered, not announced.
+function LevelUp({ s, c }: { s: ReturnType<typeof deviceStrings>; c: Colors }) {
+  const h = useHero();
+  const [shown, setShown] = useState<null | { level: boolean; stage: boolean }>(null);
+  useEffect(() => {
+    const check = () => {
+      const now = currentHero();
+      const seen = store.getHeroSeen();
+      const level = now.level > seen.level;
+      const stage = now.stage.index > seen.stage;
+      if (level || stage) setShown({ level, stage });
+      if (now.level !== seen.level || now.stage.index !== seen.stage) store.setHeroSeen({ level: now.level, stage: now.stage.index });
+    };
+    check();
+    const sub = AppState.addEventListener('change', (st) => st === 'active' && check());
+    return () => sub.remove();
+  }, [h.level, h.stage.index]);
+  if (!shown) return null;
+  return (
+    <Modal transparent animationType="fade" visible onRequestClose={() => setShown(null)}>
+      <View style={styles.scrim}>
+        <View style={[styles.levelCard, { backgroundColor: c.panel, borderColor: c.accent }]}>
+          <Text style={[styles.levelTitle, { color: c.accent }]}>{shown.level ? s.levelUp : s.stageUp}</Text>
+          <View style={[styles.levelAvatar, { backgroundColor: c.raised, borderColor: c.line }]}>
+            <Avatar stage={h.stage.index} size={140} accent={c.accent} />
+          </View>
+          <Text style={{ color: c.text, fontSize: 20, fontWeight: '700', fontFamily: mono, textAlign: 'center' }}>
+            {s.levelUpBody(h.level, s.heroTitles[titleIndex(h.level)])}
+          </Text>
+          <Text style={{ color: c.muted, fontSize: 15, textAlign: 'center' }}>{s.heroStages[h.stage.stage.key][0]}</Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setShown(null)}
+            style={({ pressed }) => [styles.levelBtn, { backgroundColor: c.accent }, pressed && { opacity: 0.7 }]}>
+            <Text style={{ color: c.accentText, fontWeight: '700', fontSize: 16 }}>{s.great}</Text>
+          </Pressable>
+        </View>
+      </View>
+    </Modal>
   );
 }
 
@@ -98,4 +148,9 @@ const styles = StyleSheet.create({
   tabLabel: { fontSize: 12, marginTop: 2 },
   badge: { position: 'absolute', right: -12, top: -4, minWidth: 18, height: 18, borderRadius: 3, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   badgeText: { fontSize: 11, fontWeight: '700' },
+  scrim: { flex: 1, backgroundColor: 'rgba(0,0,0,0.72)', alignItems: 'center', justifyContent: 'center', padding: 24 },
+  levelCard: { width: '100%', maxWidth: 360, borderWidth: 2, borderRadius: 6, padding: 22, alignItems: 'center', gap: 12 },
+  levelTitle: { fontSize: 26, fontWeight: '800', fontFamily: mono, letterSpacing: 3, textAlign: 'center' },
+  levelAvatar: { borderWidth: 1, borderRadius: 4, padding: 8 },
+  levelBtn: { alignSelf: 'stretch', borderRadius: 4, paddingVertical: 14, alignItems: 'center', marginTop: 4 },
 });

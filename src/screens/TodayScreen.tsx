@@ -3,11 +3,13 @@ import { AppState, Pressable, ScrollView, StyleSheet, Text, View } from 'react-n
 import type { Strings } from '../lib/i18n';
 import { dayKey, endOf, fmt, itemsFor, lastWeek, nowAndNext, parseSchedule, SHORT_DAYS, weekday } from '../lib/schedule';
 import * as store from '../lib/store';
+import { heroChanged } from '../heroState';
 import { openTasks } from '../lib/tasks';
 import { type as T, type Colors } from '../theme';
 import { Btn } from './TaskCard';
+import { HeroStrip } from './HeroScreen';
 
-export function TodayScreen({ s, c, goSchedule, goTasks }: { s: Strings; c: Colors; goSchedule: () => void; goTasks: () => void }) {
+export function TodayScreen({ s, c, goSchedule, goTasks, goHero }: { s: Strings; c: Colors; goSchedule: () => void; goTasks: () => void; goHero: () => void }) {
   const [at, setAt] = useState(() => new Date());
   const [checks, setChecks] = useState<string[]>(() => store.getChecks(dayKey(new Date())));
 
@@ -39,7 +41,8 @@ export function TodayScreen({ s, c, goSchedule, goTasks }: { s: Strings; c: Colo
   if (!items.length) {
     return (
       <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.page}>
-        <Text style={[T.small, { color: c.muted }]}>{date}</Text>
+        <HeroStrip s={s} c={c} onPress={goHero} />
+        <Text style={[T.small, { color: c.muted, marginTop: 12 }]}>{date}</Text>
         <Text style={[T.h1, { color: c.text, marginTop: 4 }]}>{s.noSchedule}</Text>
         <Text style={[T.body, { color: c.muted, marginVertical: 12 }]}>{s.noScheduleHelp}</Text>
         <Btn label={s.goSchedule} c={c} primary onPress={goSchedule} />
@@ -50,7 +53,8 @@ export function TodayScreen({ s, c, goSchedule, goTasks }: { s: Strings; c: Colo
 
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.page}>
-      <View style={styles.headRow}>
+      <HeroStrip s={s} c={c} onPress={goHero} />
+      <View style={[styles.headRow, { marginTop: 12 }]}>
         <Text style={[T.small, { color: c.muted, flex: 1 }]}>{date}</Text>
         {today.length ? <Text style={[T.small, { color: c.muted }]}>{s.doneCount(done, today.length)}</Text> : null}
       </View>
@@ -95,7 +99,10 @@ export function TodayScreen({ s, c, goSchedule, goTasks }: { s: Strings; c: Colo
               key={it.id}
               accessibilityRole="checkbox"
               accessibilityState={{ checked: ticked }}
-              onPress={() => setChecks(store.toggleCheck(key, it.id))}
+              onPress={() => {
+                setChecks(store.toggleCheck(key, it.id));
+                heroChanged();
+              }}
               style={({ pressed }) => [styles.row, current && { backgroundColor: c.nowSoft }, pressed && { opacity: 0.7 }]}>
               <Text style={[styles.time, { color: current ? c.now : past ? c.faint : c.muted }]}>{fmt(it.start)}</Text>
               <View style={styles.rail}>
