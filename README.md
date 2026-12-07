@@ -27,22 +27,37 @@ The screenshots are a web build of the app with fictional tasks and the example 
 
 ## What it does
 
-**Hero (0.7)**: a small RPG on top of the plan.
+**Hero (0.7)**: a small RPG on top of the plan. You start as a couch potato; what you study decides what you become.
 
-<p><img src="docs/screens-hero.png" width="300" alt="The Hero tab at level 0: the couch potato avatar, XP bar, streak, garden day switch and the character sheet"> <img src="docs/screens-levelup.png" width="300" alt="The LEVEL UP window after two lessons"></p>
+| Day one: level 0 | Two months later (example) | A new class | 22 classes |
+|---|---|---|---|
+| <img src="docs/screens-hero.png" width="200" alt="Level 0: the couch potato, every stat at 0"> | <img src="docs/screens-hero-later.png" width="200" alt="Level 25 System Paladin: shield, staff, cape, crown, streak bonus and a missed day"> | <img src="docs/screens-levelup.png" width="200" alt="The NEW CLASS window"> | <img src="docs/screens-classes.png" width="200" alt="The class gallery"> |
 
+The middle screenshots use made-up progress (two months of ticks and a sample level test) to show
+where the road goes; the app itself starts everyone at level 0.
+
+- **Six stats, D&D style**: STR (sport), DEX (Turkish, reading), CON (discipline: active days),
+  INT (software), WIS (math), CHA (freelance), each with its modifier and a bar to the next point.
+  They start at 0; a **level test**'s result ("STR 6, INT 3, …", Turkish names too) sets the
+  starting values, and lessons add points on top (5 software lessons = INT +1, and so on).
+- **A class from your stats, not a fixed pick**: the strongest stat decides (Code Acolyte for INT,
+  Street Brawler for STR, Wandering Trader for CHA …); a second stat at least 75% as high makes a
+  hybrid (CON + INT = Night Coder → Server Warden → System Paladin, INT + CHA = Gig Hunter → Digital
+  Mercenary → Tech Baron, …); three even stats at 6+ make a Polymath. 6 pure + 15 hybrid classes +
+  the Polymath, each with three tiers that come with the level (1–9, 10–24, 25+). Below 3 in every
+  stat you stay a couch potato.
+- **An avatar that shows it**: the body slims down with STR and CON (abs at the end), the clothes
+  and the right-hand item follow the main stat (armour and a sword, a shield, a robe and a glowing
+  staff, a quill and scroll, a book with Σ, a coin purse), the left hand holds the second stat's
+  item, tier 2 brings the class's hat, tier 3 a cape and a gold circlet. Drawn from plain views:
+  no images, no extra library.
 - **XP and levels**: a ticked lesson gives its minutes (90 min = 90 XP), a ticked schedule part
-  10 XP. Level 1 needs 100 XP, and each level 100 more than the last (300, 600, 1000, …). A
-  **LEVEL UP!** window shows once when you go up.
-- **An avatar that follows your streak**: a round couch potato with chips and drool at 0 days,
-  awake at 3, a headband at 7, abs at 14, a sword at 30, a cape at 60, a crown at 100. Break the
-  streak and it slides back. Drawn from plain views: no images, no extra library.
-- **Garden days**: mark a day you cannot study (out in the garden, say) and the streak skips it:
-  it neither breaks nor grows.
-- **A character sheet**, D&D style: STR (sport), DEX (Turkish, reading), CON (discipline:
-  active days), INT (software), WIS (math), CHA (freelance), each with its modifier and a bar to
-  the next point. They start at 0; a **level test**'s result ("STR 6, INT 3, …", Turkish names
-  too) sets the starting values, and lessons add points on top.
+  10 XP. Level 1 needs 100 XP, and each level 100 more than the last. **LEVEL UP!** and
+  **NEW CLASS!** windows show once.
+- **Streaks pay, and breaking one costs**: every day in a row adds 5% XP (up to +50% from day 11);
+  a missed day takes 40 XP and two days of CON, and the avatar looks tired (dark rings, 💤) for
+  three days. A streak of 7+ days makes it glow.
+- **Garden days**: mark a day you cannot study and the streak skips it: no loss, no gain.
 - Today opens with a strip (mini avatar, level, XP bar, streak) that leads to the Hero tab.
 
 **Look (0.6):** the same cyber look as the computer tools: a night background, neon mint accent, amber for "now", monospace headings, sharp corners. Dark by default; Settings → Theme → Light still gives a light screen.
@@ -157,8 +172,8 @@ installed APK.
 ```
 index.ts                 defines the background tasks, then starts the app
 src/App.tsx              tabs: Today, Hero, Study, Schedule, Tasks, Settings; the LEVEL UP window
-src/lib/hero.ts          XP, levels, streak with garden days, avatar stages, stats (tested)
-src/screens/Avatar.tsx   the avatar, seven stages drawn from views
+src/lib/hero.ts          XP, levels, streak bonus and costs, garden days, stats, classes (tested)
+src/screens/Avatar.tsx   the avatar: body, clothes, items and hats per class and tier, from views
 src/lib/study.ts         parse a study plan, progress, streak, the morning note (tested)
 src/lib/schedule.ts      parse a schedule, now/next, the weekly reminders (tested)
 src/sync.ts              one sync: fetch, keep, announce new urgent tasks, refresh the plan
@@ -176,7 +191,7 @@ tools/check_secrets.py   CI guard: no tokens or home addresses in the code
 - [x] The schedule written on the computer, taken through Iris (0.3)
 - [x] Tick from the reminder, the last 7 days (0.4)
 - [x] A dated study plan with daily lessons, goals, progress and a streak (0.5)
-- [x] Levels, an avatar that changes with the streak, a character sheet, garden days (0.7)
+- [x] Levels, a character sheet, classes from your stats with an avatar to match, streak bonus and costs, garden days (0.7)
 - [ ] Reach Iris away from home (through ntfy's push or a tunnel you control)
 - [ ] A widget with the top three tasks
 - [ ] Pair by scanning a QR code on the Iris page
