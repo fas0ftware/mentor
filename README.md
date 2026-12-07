@@ -3,7 +3,7 @@
 # Mentor
 
 [![CI](https://github.com/fas0ftware/mentor/actions/workflows/ci.yml/badge.svg)](https://github.com/fas0ftware/mentor/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-0.6.0-blue)
+![Version](https://img.shields.io/badge/version-0.7.0-blue)
 ![Expo](https://img.shields.io/badge/Expo-SDK%2058-000020)
 ![Platform](https://img.shields.io/badge/platform-Android-3DDC84)
 
@@ -26,6 +26,24 @@ In the myth, Athena took the shape of Mentor, an old friend, to tell Telemachus 
 The screenshots are a web build of the app with fictional tasks and the example schedule.
 
 ## What it does
+
+**Hero (0.7)**: a small RPG on top of the plan.
+
+<p><img src="docs/screens-hero.png" width="300" alt="The Hero tab at level 0: the couch potato avatar, XP bar, streak, garden day switch and the character sheet"> <img src="docs/screens-levelup.png" width="300" alt="The LEVEL UP window after two lessons"></p>
+
+- **XP and levels**: a ticked lesson gives its minutes (90 min = 90 XP), a ticked schedule part
+  10 XP. Level 1 needs 100 XP, and each level 100 more than the last (300, 600, 1000, …). A
+  **LEVEL UP!** window shows once when you go up.
+- **An avatar that follows your streak**: a round couch potato with chips and drool at 0 days,
+  awake at 3, a headband at 7, abs at 14, a sword at 30, a cape at 60, a crown at 100. Break the
+  streak and it slides back. Drawn from plain views: no images, no extra library.
+- **Garden days**: mark a day you cannot study (out in the garden, say) and the streak skips it:
+  it neither breaks nor grows.
+- **A character sheet**, D&D style: STR (sport), DEX (Turkish, reading), CON (discipline:
+  active days), INT (software), WIS (math), CHA (freelance), each with its modifier and a bar to
+  the next point. They start at 0; a **level test**'s result ("STR 6, INT 3, …", Turkish names
+  too) sets the starting values, and lessons add points on top.
+- Today opens with a strip (mini avatar, level, XP bar, streak) that leads to the Hero tab.
 
 **Look (0.6):** the same cyber look as the computer tools: a night background, neon mint accent, amber for "now", monospace headings, sharp corners. Dark by default; Settings → Theme → Light still gives a light screen.
 
@@ -138,7 +156,9 @@ installed APK.
 
 ```
 index.ts                 defines the background tasks, then starts the app
-src/App.tsx              tabs: Today, Study, Schedule, Tasks, Settings
+src/App.tsx              tabs: Today, Hero, Study, Schedule, Tasks, Settings; the LEVEL UP window
+src/lib/hero.ts          XP, levels, streak with garden days, avatar stages, stats (tested)
+src/screens/Avatar.tsx   the avatar, seven stages drawn from views
 src/lib/study.ts         parse a study plan, progress, streak, the morning note (tested)
 src/lib/schedule.ts      parse a schedule, now/next, the weekly reminders (tested)
 src/sync.ts              one sync: fetch, keep, announce new urgent tasks, refresh the plan
@@ -156,6 +176,7 @@ tools/check_secrets.py   CI guard: no tokens or home addresses in the code
 - [x] The schedule written on the computer, taken through Iris (0.3)
 - [x] Tick from the reminder, the last 7 days (0.4)
 - [x] A dated study plan with daily lessons, goals, progress and a streak (0.5)
+- [x] Levels, an avatar that changes with the streak, a character sheet, garden days (0.7)
 - [ ] Reach Iris away from home (through ntfy's push or a tunnel you control)
 - [ ] A widget with the top three tasks
 - [ ] Pair by scanning a QR code on the Iris page
