@@ -1,11 +1,13 @@
-// The character (Mentor 0.7): XP and levels from what you tick, an avatar that changes with the
-// streak, and six D&D-style stats that grow with the subjects you study. Pure functions only: the
-// screens pass in what the store keeps.
+// The character (Mentor 0.7): XP and levels from what you tick, six D&D-style stats that grow with
+// the subjects you study, and a class that follows the stats: your strongest one or two decide what
+// you become (a Codemancer, an Iron Monk, a Tech Baron …), your level how far along that path you are.
+// Pure functions only: the screens pass in what the store keeps.
 //
 // XP: a study lesson gives its minutes (90 dk Yazılım = 90 XP), a ticked program item 10 XP.
 // Streak: days in a row with at least one tick. Garden days (and today, until it is over) neither
-// break nor extend it. Stats: a base (0 until the level test fills it in) plus one point for every
-// few lessons of the subject behind that stat.
+// break nor extend it. A running streak adds 5% XP per day in a row (up to +50%); a missed day costs
+// MISS_XP and two days of discipline (CON). Stats: a base from the level test (0 until then) plus
+// one point for every few lessons of the subject behind that stat.
 import type { Plan } from './study';
 
 export const CHECK_XP = 10;
@@ -65,23 +67,39 @@ export function parseBase(text: string): { base: Partial<Record<StatKey, number>
   return { base, bad };
 }
 
-// Avatar stages by streak: a couch potato at 0, a legend at 100 days.
-export type Stage = { at: number; key: string };
-export const STAGES: Stage[] = [
-  { at: 0, key: 'potato' },
-  { at: 3, key: 'waking' },
-  { at: 7, key: 'rookie' },
-  { at: 14, key: 'fit' },
-  { at: 30, key: 'warrior' },
-  { at: 60, key: 'master' },
-  { at: 100, key: 'legend' },
-];
+export const MISS_XP = 40; // XP lost for each missed day (not a garden day)
+export const BONUS_STEP = 0.05; // +5% XP per day already in the streak
+export const BONUS_MAX = 10; // … up to +50%
 
-export function stageOf(streak: number): { index: number; stage: Stage; next: Stage | null } {
-  let index = 0;
-  for (let i = 0; i < STAGES.length; i++) if (streak >= STAGES[i].at) index = i;
-  return { index, stage: STAGES[index], next: STAGES[index + 1] ?? null };
+// ---- classes ----------------------------------------------------------------------------------
+// Below CLASS_MIN in every stat you are a couch potato. Otherwise the strongest stat decides; when
+// the second one is close (at least 75% of the first) the class is a hybrid of the two; when the top
+// three are within one point (and at least 6) you are a polymath. Tier by level: 0–9, 10–24, 25+.
+export const CLASS_MIN = 3;
+export const TIER_AT = [0, 10, 25];
+
+export type ClassInfo = { key: string; main: StatKey | null; second: StatKey | null; tier: number };
+
+export function classOf(values: Record<StatKey, number>, level: number): ClassInfo {
+  const tier = TIER_AT.filter((at) => level >= at).length - 1;
+  const order = [...STATS].sort((a, b) => values[b] - values[a] || STATS.indexOf(a) - STATS.indexOf(b));
+  const [a, b, c] = order;
+  if (values[a] < CLASS_MIN) return { key: 'potato', main: null, second: null, tier: 0 };
+  if (values[c] >= 6 && values[a] - values[c] <= 1) return { key: 'polymath', main: a, second: b, tier };
+  if (values[b] >= CLASS_MIN && values[b] >= 0.75 * values[a]) {
+    const [x, y] = [a, b].sort((p, q) => STATS.indexOf(p) - STATS.indexOf(q));
+    return { key: `${x}+${y}`, main: a, second: b, tier };
+  }
+  return { key: a, main: a, second: null, tier };
 }
+
+// Every class key the game knows: potato, polymath, six pure ones and the fifteen pairs.
+export const CLASS_KEYS: string[] = [
+  'potato',
+  ...STATS,
+  ...STATS.flatMap((x, i) => STATS.slice(i + 1).map((y) => `${x}+${y}`)),
+  'polymath',
+];
 
 function addDays(date: string, n: number): string {
   const d = new Date(`${date}T12:00:00`);
@@ -98,17 +116,25 @@ export type HeroInput = {
   base: Partial<Record<StatKey, number>>;
 };
 
+export type Stat = { key: StatKey; base: number; earned: number; value: number; progress: number; per: number };
+
 export type Hero = {
   xp: number;
   todayXp: number;
+  bonusXp: number; // all the streak bonus so far
+  lostXp: number; // all the XP lost to missed days
+  bonus: number; // today's streak bonus, 0–0.5
+  missed: number; // missed days so far
+  tired: boolean; // a day was missed in the last three days: the "tired" look
   level: number;
   into: number;
   need: number;
   streak: number;
   best: number;
   activeDays: number;
-  stage: ReturnType<typeof stageOf>;
-  stats: { key: StatKey; base: number; earned: number; value: number; progress: number; per: number }[];
+  fitness: number; // 0 (round) … 1 (lean), from STR and CON
+  cls: ClassInfo;
+  stats: Stat[];
 };
 
 export function hero(input: HeroInput): Hero {
@@ -127,48 +153,64 @@ export function hero(input: HeroInput): Hero {
     if (k) lessonCount[k] = (lessonCount[k] ?? 0) + 1;
   }
 
-  const active = new Set([...xpByDay.keys()].filter((d) => d <= input.today));
   const garden = new Set(input.garden);
-  const xp = [...xpByDay.values()].reduce((a, b) => a + b, 0);
+  const days = [...xpByDay.keys()].filter((d) => d <= input.today).sort();
+  const active = new Set(days);
 
-  // Current streak: back from today; today counts once it has a tick but never breaks the run.
-  let streak = 0;
-  if (active.size) {
-    const first = [...active].sort()[0];
-    for (let d = input.today; d >= first; d = addDays(d, -1)) {
-      if (active.has(d)) streak += 1;
-      else if (d === input.today || garden.has(d)) continue;
-      else break;
-    }
-  }
-  // Best streak ever, with the same rules.
-  let best = 0;
+  // Walk every day from the first active one: the streak, its bonus, missed days and their cost.
   let run = 0;
-  const days = [...active].sort();
+  let best = 0;
+  let bonusXp = 0;
+  let missed = 0;
+  let lastMiss = '';
+  let todayBonus = 0;
   if (days.length) {
     for (let d = days[0]; d <= input.today; d = addDays(d, 1)) {
-      if (active.has(d)) best = Math.max(best, ++run);
-      else if (!garden.has(d) && d !== input.today) run = 0;
+      if (active.has(d)) {
+        const rate = BONUS_STEP * Math.min(run, BONUS_MAX);
+        bonusXp += Math.round((xpByDay.get(d) ?? 0) * rate);
+        run += 1;
+        best = Math.max(best, run);
+        if (d === input.today) todayBonus = rate;
+      } else if (d === input.today) {
+        todayBonus = BONUS_STEP * Math.min(run, BONUS_MAX);
+      } else if (!garden.has(d)) {
+        run = 0;
+        missed += 1;
+        lastMiss = d;
+      }
     }
   }
+  const earnedXp = [...xpByDay.entries()].filter(([d]) => d <= input.today).reduce((t, [, x]) => t + x, 0);
+  const lostXp = missed * MISS_XP;
+  const xp = Math.max(0, earnedXp + bonusXp - lostXp);
 
-  const stats = STATS.map((key) => {
+  const stats: Stat[] = STATS.map((key) => {
     const per = STAT_SOURCES[key].per;
-    const count = key === 'CON' ? active.size : (lessonCount[key] ?? 0);
+    // Discipline: active days, minus two for every missed day.
+    const count = key === 'CON' ? Math.max(0, active.size - 2 * missed) : (lessonCount[key] ?? 0);
     const base = Math.max(0, Math.min(STAT_MAX, input.base[key] ?? 0));
     const earned = Math.floor(count / per);
     return { key, base, earned, value: Math.min(STAT_MAX, base + earned), progress: (count % per) / per, per };
   });
+  const values = Object.fromEntries(stats.map((st) => [st.key, st.value])) as Record<StatKey, number>;
 
   const lv = levelOf(xp);
+  const todayXp = xpByDay.get(input.today) ?? 0;
   return {
     xp,
-    todayXp: xpByDay.get(input.today) ?? 0,
+    todayXp: todayXp + Math.round(todayXp * todayBonus),
+    bonusXp,
+    lostXp,
+    bonus: todayBonus,
+    missed,
+    tired: !!lastMiss && lastMiss >= addDays(input.today, -3),
     ...lv,
-    streak,
-    best: Math.max(best, streak),
+    streak: run,
+    best,
     activeDays: active.size,
-    stage: stageOf(streak),
+    fitness: Math.max(0, Math.min(1, (values.STR + values.CON) / 24)),
+    cls: classOf(values, lv.level),
     stats,
   };
 }

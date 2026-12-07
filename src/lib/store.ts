@@ -100,6 +100,6 @@ export function toggleGarden(day: string): string[] {
 // The level test's result ("STR 6, INT 3"): the stats' starting values. Empty = all 0.
 export const getHeroBase = () => read<string>(P.heroBase, '');
 export const setHeroBase = (t: string) => write(P.heroBase, t);
-// The level and avatar stage last shown, so a level up is announced once.
-export const getHeroSeen = () => read<{ level: number; stage: number }>(P.heroSeen, { level: 0, stage: 0 });
-export const setHeroSeen = (v: { level: number; stage: number }) => write(P.heroSeen, v);
+// The level and class ("INT/1") last shown, so a level up or a new class is announced once.
+export const getHeroSeen = () => read<{ level: number; cls?: string }>(P.heroSeen, { level: 0, cls: 'potato/0' });
+export const setHeroSeen = (v: { level: number; cls: string }) => write(P.heroSeen, v);
