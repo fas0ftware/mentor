@@ -8,10 +8,14 @@ import sys
 from pathlib import Path
 
 LITERAL = re.compile(r"""['"`]([A-Za-z0-9_\-]{24,})['"`]""")
+# Font names from @expo-google-fonts: "JetBrainsMono_400Regular", "Poppins_600SemiBold"
+FONT = re.compile(r"[A-Z][A-Za-z]+_[1-9]00[A-Za-z]*")
 PRIVATE_IP = re.compile(r"\b(?:192\.168|10\.\d+|172\.(?:1[6-9]|2\d|3[01]))\.\d+\.\d+\b")
 
 
 def looks_like_token(s: str) -> bool:
+    if FONT.fullmatch(s):
+        return False
     return bool(re.search(r"[A-Z]", s) and re.search(r"[a-z]", s) and re.search(r"\d", s))
 
 
