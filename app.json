@@ -62,7 +62,8 @@
             "./assets/fonts/JetBrainsMono_500Medium.ttf"
           ]
         }
-      ]
+      ],
+      "expo-status-bar"
     ],
     "extra": {
       "eas": {
