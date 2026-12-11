@@ -59,7 +59,7 @@ export function HeroScreen({ s, c }: { s: Strings; c: Colors }) {
           </View>
           <Text style={[T.tiny, { color: c.muted }]}>{s.heroXp(h.into, h.need)} · {s.heroTotalXp(h.xp)}</Text>
           <View style={styles.streakRow}>
-            <Text style={[styles.flame, { color: h.streak ? c.now : c.faint }]}>{h.streak ? '🔥' : '·'}</Text>
+            <Text style={[styles.flame, styles.grey, { color: h.streak ? c.now : c.faint }]}>{h.streak ? '🔥' : '·'}</Text>
             <Text style={[T.body, { color: c.text, fontWeight: '700' }]}>{s.heroStreak(h.streak)}</Text>
             <Text style={[T.small, { color: c.muted }]}> · {s.heroBest(h.best)}</Text>
           </View>
@@ -73,11 +73,11 @@ export function HeroScreen({ s, c }: { s: Strings; c: Colors }) {
       {/* the streak: what it gives, what it cost; today; garden days */}
       <View style={[styles.card, { backgroundColor: c.panel, borderColor: c.line, gap: 8 }]}>
         <Text style={[T.body, { color: h.todayXp ? c.good : c.muted, fontWeight: '600' }]}>{s.heroToday(h.todayXp)}</Text>
-        <Text style={[T.small, { color: h.bonus ? c.now : c.muted }]}>
+        <Text style={[T.small, styles.grey, { color: h.bonus ? c.now : c.muted }]}>
           {h.bonus ? `🔥 ${s.heroBonus(Math.round(h.bonus * 100))}` : s.heroNoBonus}
           {h.bonusXp ? ` · ${s.heroBonusTotal(h.bonusXp)}` : ''}
         </Text>
-        {h.tired ? <Text style={[T.small, { color: c.bad, fontWeight: '600' }]}>💤 {s.heroTired}</Text> : null}
+        {h.tired ? <Text style={[T.small, styles.grey, { color: c.bad, fontWeight: '600' }]}>💤 {s.heroTired}</Text> : null}
         {h.missed ? <Text style={[T.small, { color: c.bad }]}>{s.heroLost(h.missed, h.lostXp)}</Text> : null}
         <Pressable
           accessibilityRole="switch"
@@ -91,7 +91,7 @@ export function HeroScreen({ s, c }: { s: Strings; c: Colors }) {
             { borderColor: gardenToday ? c.good : c.line, backgroundColor: gardenToday ? c.nowSoft : c.raised },
             pressed && { opacity: 0.7 },
           ]}>
-          <Text style={{ fontSize: 20 }}>🌱</Text>
+          <Text style={[styles.grey, { fontSize: 20 }]}>🌱</Text>
           <Text style={[T.small, { color: c.text, flex: 1, fontWeight: '600' }]}>{gardenToday ? s.heroGardenOn : s.heroGarden}</Text>
         </Pressable>
         <Text style={[T.tiny, { color: c.faint, letterSpacing: 0 }]}>{s.heroGardenHelp} {garden.length ? s.heroGardenDays(garden.length) : ''}</Text>
@@ -201,7 +201,7 @@ export function HeroStrip({ s, c, onPress }: { s: Strings; c: Colors; onPress: (
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
           <Text style={{ color: c.accent, fontFamily: mono, fontWeight: '700', fontSize: 15 }}>LV {h.level}</Text>
           <Text style={[T.small, { color: c.muted, flex: 1 }]} numberOfLines={1}>{s.heroClasses[h.cls.key].names[h.cls.tier]}</Text>
-          <Text style={[T.small, { color: h.streak ? c.now : c.faint, fontWeight: '700' }]}>🔥 {h.streak}</Text>
+          <Text style={[T.small, styles.grey, { color: h.streak ? c.now : c.faint, fontWeight: '700' }]}>🔥 {h.streak}</Text>
         </View>
         <View style={[styles.xpTrack, { backgroundColor: c.code, borderColor: c.line, height: 8 }]}>
           <View style={[styles.xpFill, { width: `${Math.round((100 * h.into) / h.need)}%`, backgroundColor: c.accent }]} />
@@ -213,26 +213,28 @@ export function HeroStrip({ s, c, onPress }: { s: Strings; c: Colors; onPress: (
 }
 
 const styles = StyleSheet.create({
+  // Emoji are drawn in grey too (black & white theme).
+  grey: { filter: 'grayscale(1)' },
   page: { padding: 20, paddingBottom: 40, gap: 12 },
-  card: { borderWidth: 1, borderRadius: 4, padding: 16 },
+  card: { borderWidth: 1, borderRadius: 14, padding: 16 },
   heroCard: { flexDirection: 'row', gap: 14, alignItems: 'center' },
-  stageGlow: { borderWidth: 1, borderRadius: 4, padding: 4, alignItems: 'center', justifyContent: 'center' },
+  stageGlow: { borderWidth: 1, borderRadius: 14, padding: 4, alignItems: 'center', justifyContent: 'center' },
   xpTrack: { height: 12, borderRadius: 2, borderWidth: 1, overflow: 'hidden', marginTop: 6 },
   xpFill: { height: '100%' },
   streakRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 6, flexWrap: 'wrap' },
   flame: { fontSize: 18 },
-  garden: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: 4, padding: 12 },
+  garden: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: 14, padding: 12 },
   sheet: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  stat: { width: '31%', flexGrow: 1, borderWidth: 1, borderRadius: 4, padding: 10, alignItems: 'center', gap: 4 },
+  stat: { width: '31%', flexGrow: 1, borderWidth: 1, borderRadius: 14, padding: 10, alignItems: 'center', gap: 4 },
   statValue: { fontSize: 34, fontWeight: '800', fontFamily: mono, lineHeight: 40 },
   mod: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 1 },
   statTrack: { height: 4, alignSelf: 'stretch', borderRadius: 2, overflow: 'hidden', marginTop: 4 },
   statFill: { height: 4 },
   statSource: { fontSize: 11, lineHeight: 14, textAlign: 'center' },
   galleryHead: { flexDirection: 'row', alignItems: 'center', marginTop: 6, paddingVertical: 4 },
-  classRow: { flexDirection: 'row', gap: 10, alignItems: 'center', borderWidth: 1, borderRadius: 4, padding: 8 },
-  road: { width: 96, borderWidth: 1, borderRadius: 4, padding: 8, alignItems: 'center', gap: 2 },
-  input: { borderWidth: 1, borderRadius: 4, padding: 10, fontFamily: mono, fontSize: 14 },
-  strip: { flexDirection: 'row', gap: 12, alignItems: 'center', borderWidth: 1, borderRadius: 4, padding: 10 },
-  mini: { width: 52, height: 62, borderRadius: 4, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  classRow: { flexDirection: 'row', gap: 10, alignItems: 'center', borderWidth: 1, borderRadius: 14, padding: 8 },
+  road: { width: 96, borderWidth: 1, borderRadius: 14, padding: 8, alignItems: 'center', gap: 2 },
+  input: { borderWidth: 1, borderRadius: 14, padding: 10, fontFamily: mono, fontSize: 14 },
+  strip: { flexDirection: 'row', gap: 12, alignItems: 'center', borderWidth: 1, borderRadius: 14, padding: 10 },
+  mini: { width: 52, height: 62, borderRadius: 14, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
 });

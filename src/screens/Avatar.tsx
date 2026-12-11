@@ -6,7 +6,7 @@
 // - tier 2 adds the class's hat, tier 3 a cape and a gold circlet;
 // - a running streak (7+ days) gives a glow, a recently broken one tired eyes.
 // `size` scales the whole drawing (the base box is 160 × 200).
-import type { ReactNode } from 'react';
+import { cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react';
 import { StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import type { StatKey } from '../lib/hero';
 
@@ -28,7 +28,33 @@ const OUTFIT: Record<StatKey | 'poly', string> = {
 };
 const ROBE: StatKey[] = ['INT', 'WIS', 'DEX'];
 
-export function Avatar({ look, size = 160, accent = '#4DFFB0' }: { look: Look; size?: number; accent?: string }) {
+// Black & white theme: every colour of the drawing is shown as the grey of the same brightness, so
+// the parts stay apart by tone while the app keeps to black, white and grey.
+function toGrey(color: unknown): unknown {
+  if (typeof color !== 'string' || !color.startsWith('#')) return color;
+  const hex = color.length === 4 ? color.slice(1).split('').map((d) => d + d).join('') : color.slice(1, 7);
+  if (hex.length !== 6) return color;
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const level = Math.round(0.299 * r + 0.587 * g + 0.114 * b).toString(16).padStart(2, '0');
+  return `#${level}${level}${level}`;
+}
+
+function greyStyle(style: unknown): unknown {
+  if (Array.isArray(style)) return style.map(greyStyle);
+  if (!style || typeof style !== 'object') return style;
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(style)) out[key] = /colou?r$/i.test(key) ? toGrey(value) : value;
+  return out;
+}
+
+function monochrome(node: ReactNode): ReactNode {
+  if (Array.isArray(node)) return node.map(monochrome);
+  if (!isValidElement(node)) return node;
+  const element = node as ReactElement<{ style?: unknown; children?: ReactNode }>;
+  return cloneElement(element, { style: greyStyle(element.props.style) }, monochrome(element.props.children));
+}
+
+export function Avatar({ look, size = 160, accent = '#9E9E9E' }: { look: Look; size?: number; accent?: string }) {
   const k = size / 160;
   const s = (v: number) => v * k;
   const box = (x: number, y: number, w: number, h: number, extra: ViewStyle = {}): ViewStyle => ({
@@ -231,10 +257,10 @@ export function Avatar({ look, size = 160, accent = '#4DFFB0' }: { look: Look; s
 
   return (
     <View style={{ width: s(160), height: s(200) }} accessibilityRole="image">
-      {parts}
+      {monochrome(parts)}
       {potato ? <Text style={[styles.z, { left: s(cx + 26), top: s(4), fontSize: s(18) }]}>z</Text> : null}
       {potato ? <Text style={[styles.z, { left: s(cx + 40), top: s(-8), fontSize: s(13) }]}>z</Text> : null}
-      {look.tired && !potato ? <Text style={[styles.z, { left: s(cx + 28), top: s(8), fontSize: s(14) }]}>💤</Text> : null}
+      {look.tired && !potato ? <Text style={[styles.z, { left: s(cx + 28), top: s(8), fontSize: s(14), filter: 'grayscale(1)' }]}>💤</Text> : null}
     </View>
   );
 }
@@ -250,5 +276,5 @@ export function previewLook(key: string, tier: number): Look {
 }
 
 const styles = StyleSheet.create({
-  z: { position: 'absolute', color: '#8AA1B4', fontWeight: '700' },
+  z: { position: 'absolute', color: '#9E9E9E', fontWeight: '700' },
 });

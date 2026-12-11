@@ -84,7 +84,7 @@ export function Btn({ label, onPress, c, primary, disabled }: { label: string; o
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 1, borderLeftWidth: 4, borderRadius: 4, padding: 14, marginBottom: 10, gap: 6 },
+  card: { borderWidth: 1, borderLeftWidth: 4, borderRadius: 14, padding: 14, marginBottom: 10, gap: 6 },
   faded: { opacity: 0.65 },
   head: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   prio: { fontSize: 11, fontWeight: '700' },
@@ -92,11 +92,11 @@ const styles = StyleSheet.create({
   title: { fontSize: 17, fontWeight: '600' },
   struck: { textDecorationLine: 'line-through' },
   body: { fontSize: 15, lineHeight: 21 },
-  cmd: { borderWidth: 1, borderRadius: 3, padding: 8, flexDirection: 'row', gap: 8, alignItems: 'center' },
+  cmd: { borderWidth: 1, borderRadius: 10, padding: 8, flexDirection: 'row', gap: 8, alignItems: 'center' },
   cmdText: { flex: 1, fontFamily: mono, fontSize: 13 },
   copy: { fontSize: 13, fontWeight: '600' },
   link: { fontSize: 14, paddingVertical: 2 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center', marginTop: 4 },
-  btn: { borderWidth: 1, borderRadius: 3, paddingHorizontal: 14, paddingVertical: 9, minHeight: 40, justifyContent: 'center' },
+  btn: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 9, minHeight: 40, justifyContent: 'center' },
   meta: { fontSize: 13 },
 });

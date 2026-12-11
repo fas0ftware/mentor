@@ -6,7 +6,7 @@ import { describe, PairingError, parsePairing } from '../lib/pairing';
 import * as store from '../lib/store';
 import { askPermission, hasPermission } from '../notifications';
 import { syncNow } from '../sync';
-import { type as T, type Colors } from '../theme';
+import { mono, type as T, type Colors } from '../theme';
 import { Btn } from './TaskCard';
 
 type Props = { s: Strings; c: Colors; prefs: store.Prefs; onPrefs: (p: store.Prefs) => void; onPaired: () => void };
@@ -159,9 +159,9 @@ export function SettingsScreen({ s, c, prefs, onPrefs, onPaired }: Props) {
 
 const styles = StyleSheet.create({
   page: { padding: 20, gap: 14, paddingBottom: 40 },
-  box: { borderWidth: 1, borderRadius: 4, padding: 16, gap: 10 },
+  box: { borderWidth: 1, borderRadius: 14, padding: 16, gap: 10 },
   toggle: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
   chips: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   chip: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
-  input: { borderWidth: 1, borderRadius: 4, padding: 12, fontSize: 14, fontFamily: 'monospace' },
+  input: { borderWidth: 1, borderRadius: 14, padding: 12, fontSize: 14, fontFamily: mono },
 });

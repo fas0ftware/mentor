@@ -18,7 +18,7 @@ import { HeroScreen } from './screens/HeroScreen';
 import { Avatar } from './screens/Avatar';
 import { currentHero, lookOf, useHero } from './heroState';
 import { titleIndex } from './lib/hero';
-import { mono } from './theme';
+import { mono, sans, sansBold } from './theme';
 import { useColors, type Colors } from './theme';
 
 type Tab = 'today' | 'hero' | 'study' | 'schedule' | 'tasks' | 'settings';
@@ -74,6 +74,8 @@ export default function App() {
           {(Object.keys(ICONS) as Tab[]).map((t) => (
             <TabButton key={t} c={c} active={tab === t} icon={ICONS[t]} label={labels[t]} badge={t === 'tasks' ? badge : 0} onPress={() => setTab(t)} />
           ))}
+          {/* Light/dark switch on every screen; saved in the app's settings like the choice in Settings. */}
+          <ThemeButton c={c} label={s.themeOpt[c.isDark ? 'light' : 'dark']} onPress={() => onPrefs({ ...prefs, theme: c.isDark ? 'light' : 'dark' })} />
         </View>
       </SafeAreaView>
       <LevelUp s={s} c={c} />
@@ -126,6 +128,15 @@ function LevelUp({ s, c }: { s: ReturnType<typeof deviceStrings>; c: Colors }) {
   );
 }
 
+function ThemeButton({ c, label, onPress }: { c: Colors; label: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="switch" accessibilityState={{ checked: c.isDark }} accessibilityLabel={label} onPress={onPress} style={styles.tab}>
+      <Text style={[styles.icon, { color: c.muted }]}>{c.isDark ? '○' : '●'}</Text>
+      <Text style={[styles.tabLabel, { color: c.muted }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
 function TabButton({ c, active, icon, label, badge, onPress }: { c: Colors; active: boolean; icon: string; label: string; badge: number; onPress: () => void }) {
   const color = active ? c.accent : c.muted;
   return (
@@ -138,7 +149,7 @@ function TabButton({ c, active, icon, label, badge, onPress }: { c: Colors; acti
           </View>
         ) : null}
       </View>
-      <Text style={[styles.tabLabel, { color, fontWeight: active ? '700' : '500' }]}>{label}</Text>
+      <Text style={[styles.tabLabel, { color, fontFamily: active ? sansBold : sans }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -147,12 +158,12 @@ const styles = StyleSheet.create({
   bar: { flexDirection: 'row', borderTopWidth: 1, paddingTop: 6, paddingBottom: 4 },
   tab: { flex: 1, alignItems: 'center', paddingVertical: 4, minHeight: 52, justifyContent: 'center' },
   icon: { fontSize: 20, lineHeight: 24 },
-  tabLabel: { fontSize: 12, marginTop: 2 },
-  badge: { position: 'absolute', right: -12, top: -4, minWidth: 18, height: 18, borderRadius: 3, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  tabLabel: { fontSize: 11, marginTop: 2, fontFamily: sans },
+  badge: { position: 'absolute', right: -12, top: -4, minWidth: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   badgeText: { fontSize: 11, fontWeight: '700' },
   scrim: { flex: 1, backgroundColor: 'rgba(0,0,0,0.72)', alignItems: 'center', justifyContent: 'center', padding: 24 },
-  levelCard: { width: '100%', maxWidth: 360, borderWidth: 2, borderRadius: 6, padding: 22, alignItems: 'center', gap: 12 },
-  levelTitle: { fontSize: 26, fontWeight: '800', fontFamily: mono, letterSpacing: 3, textAlign: 'center' },
+  levelCard: { width: '100%', maxWidth: 360, borderWidth: 2, borderRadius: 16, padding: 22, alignItems: 'center', gap: 12 },
+  levelTitle: { fontSize: 28, fontFamily: sansBold, letterSpacing: 0.5, textAlign: 'center' },
   levelAvatar: { borderWidth: 1, borderRadius: 4, padding: 8 },
-  levelBtn: { alignSelf: 'stretch', borderRadius: 4, paddingVertical: 14, alignItems: 'center', marginTop: 4 },
+  levelBtn: { alignSelf: 'stretch', borderRadius: 999, paddingVertical: 14, alignItems: 'center', marginTop: 4 },
 });

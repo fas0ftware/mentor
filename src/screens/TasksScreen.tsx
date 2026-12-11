@@ -107,7 +107,7 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 12, gap: 12 },
   h1: { fontSize: 24, fontWeight: '700' },
   muted: { fontSize: 13, marginTop: 2 },
-  banner: { borderWidth: 1, borderRadius: 4, padding: 10, marginBottom: 10, fontSize: 14 },
+  banner: { borderWidth: 1, borderRadius: 14, padding: 10, marginBottom: 10, fontSize: 14 },
   empty: { fontSize: 15, textAlign: 'center', marginVertical: 32 },
   otherHead: { paddingVertical: 10 },
 });
