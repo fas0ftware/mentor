@@ -9,16 +9,16 @@ import {
   type Lesson,
 } from '../lib/study';
 import { applyStudy } from '../notifications';
-import { type as T, type Colors } from '../theme';
+import { hue, type as T, type Colors } from '../theme';
 import { Btn } from './TaskCard';
 
 function subjectColor(subject: string, c: Colors): string {
   const s = subject.toLocaleLowerCase('tr');
-  if (s.startsWith('yazılım') || s.startsWith('software')) return c.prio.default;
-  if (s.startsWith('matematik') || s.startsWith('geometri') || s === 'dgs') return c.accent;
-  if (s.startsWith('türkçe')) return c.now;
-  if (s.startsWith('freelance')) return c.bad;
-  if (s.startsWith('spor') || s.startsWith('sağlık')) return c.good;
+  if (s.startsWith('yazılım') || s.startsWith('software')) return hue(c, 'blue').fill;
+  if (s.startsWith('matematik') || s.startsWith('geometri') || s === 'dgs') return hue(c, 'violet').fill;
+  if (s.startsWith('türkçe')) return hue(c, 'pink').fill;
+  if (s.startsWith('freelance')) return hue(c, 'amber').fill;
+  if (s.startsWith('spor') || s.startsWith('sağlık')) return hue(c, 'green').fill;
   return c.muted;
 }
 
@@ -94,7 +94,7 @@ export function StudyScreen({ s, c }: { s: Strings; c: Colors }) {
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.page}>
       <View style={styles.headRow}>
         <Text style={[T.small, { color: c.muted, flex: 1 }]}>{dateLabel(shown)}</Text>
-        {!before ? <Text style={[T.small, { color: run ? c.now : c.muted }]}>{s.studyStreak(run)}</Text> : null}
+        {!before ? <Text style={[T.small, { color: run ? hue(c, 'orange').fill : c.muted }]}>{run ? '🔥 ' : ''}{s.studyStreak(run)}</Text> : null}
       </View>
       {week ? <Text style={[T.h1, { color: c.text }]}>{s.studyWeek(week.no, week.title)}</Text> : null}
       {before ? <Text style={[T.body, { color: c.accent }]}>{s.studyBefore(dateLabel(first))}</Text> : null}

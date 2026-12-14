@@ -7,9 +7,12 @@ import { CLASS_KEYS, STATS, TIER_AT, parseBase, titleIndex, type StatKey } from 
 import type { Strings } from '../lib/i18n';
 import { dayKey } from '../lib/schedule';
 import * as store from '../lib/store';
-import { mono, type as T, type Colors } from '../theme';
+import { hue, mono, type as T, type Colors } from '../theme';
 import { Avatar, previewLook } from './Avatar';
 import { Btn } from './TaskCard';
+
+// Each stat has its colour, the same family as the avatar's outfit for that stat.
+export const STAT_HUE: Record<StatKey, string> = { STR: 'red', DEX: 'teal', CON: 'orange', INT: 'indigo', WIS: 'green', CHA: 'amber' };
 
 // D&D modifier: 10 is average, every 2 points is ±1.
 const mod = (v: number) => {
@@ -53,7 +56,7 @@ export function HeroScreen({ s, c }: { s: Strings; c: Colors }) {
           <Avatar look={lookOf(h)} size={150} accent={c.accent} />
         </View>
         <View style={{ flex: 1, gap: 4 }}>
-          <Text style={[T.tiny, { color: c.accent }]}>{upper(s.heroLevel(h.level))} · {upper(title)}</Text>
+          <Text style={[T.tiny, { color: hue(c, 'violet').fill }]}>{upper(s.heroLevel(h.level))} · {upper(title)}</Text>
           <Text style={[T.h1, { color: c.text, letterSpacing: 1, fontSize: 20 }]}>{className}</Text>
           {h.cls.main ? (
             <Text style={[T.tiny, { color: c.muted }]}>
@@ -61,12 +64,12 @@ export function HeroScreen({ s, c }: { s: Strings; c: Colors }) {
             </Text>
           ) : null}
           <View style={[styles.xpTrack, { backgroundColor: c.code, borderColor: c.line }]}>
-            <View style={[styles.xpFill, { width: `${Math.round((100 * h.into) / h.need)}%`, backgroundColor: c.accent }]} />
+            <View style={[styles.xpFill, { width: `${Math.round((100 * h.into) / h.need)}%`, backgroundColor: hue(c, 'violet').fill }]} />
           </View>
           <Text style={[T.tiny, { color: c.muted }]}>{s.heroXp(h.into, h.need)} · {s.heroTotalXp(h.xp)}</Text>
           <View style={styles.streakRow}>
-            <Text style={[styles.flame, styles.grey, { color: h.streak ? c.now : c.faint }]}>{h.streak ? '🔥' : '·'}</Text>
-            <Text style={[T.body, { color: c.text, fontWeight: '700' }]}>{s.heroStreak(h.streak)}</Text>
+            <Text style={[styles.flame, { color: c.faint, opacity: h.streak ? 1 : 0.35 }]}>🔥</Text>
+            <Text style={[T.body, { color: h.streak ? hue(c, 'orange').fill : c.text, fontWeight: '700' }]}>{s.heroStreak(h.streak)}</Text>
             <Text style={[T.small, { color: c.muted }]}> · {s.heroBest(h.best)}</Text>
           </View>
         </View>
@@ -79,11 +82,11 @@ export function HeroScreen({ s, c }: { s: Strings; c: Colors }) {
       {/* the streak: what it gives, what it cost; today; garden days */}
       <View style={[styles.card, { backgroundColor: c.panel, borderColor: c.line, gap: 8 }]}>
         <Text style={[T.body, { color: h.todayXp ? c.good : c.muted, fontWeight: '600' }]}>{s.heroToday(h.todayXp)}</Text>
-        <Text style={[T.small, styles.grey, { color: h.bonus ? c.now : c.muted }]}>
+        <Text style={[T.small, { color: h.bonus ? hue(c, 'orange').fill : c.muted }]}>
           {h.bonus ? `🔥 ${s.heroBonus(Math.round(h.bonus * 100))}` : s.heroNoBonus}
           {h.bonusXp ? ` · ${s.heroBonusTotal(h.bonusXp)}` : ''}
         </Text>
-        {h.tired ? <Text style={[T.small, styles.grey, { color: c.bad, fontWeight: '600' }]}>💤 {s.heroTired}</Text> : null}
+        {h.tired ? <Text style={[T.small, { color: c.bad, fontWeight: '600' }]}>💤 {s.heroTired}</Text> : null}
         {h.missed ? <Text style={[T.small, { color: c.bad }]}>{s.heroLost(h.missed, h.lostXp)}</Text> : null}
         <Pressable
           accessibilityRole="switch"
@@ -94,10 +97,10 @@ export function HeroScreen({ s, c }: { s: Strings; c: Colors }) {
           }}
           style={({ pressed }) => [
             styles.garden,
-            { borderColor: gardenToday ? c.good : c.line, backgroundColor: gardenToday ? c.nowSoft : c.raised },
+            { borderColor: gardenToday ? c.good : c.line, borderWidth: gardenToday ? 2 : 1, backgroundColor: c.raised },
             pressed && { opacity: 0.7 },
           ]}>
-          <Text style={[styles.grey, { fontSize: 20 }]}>🌱</Text>
+          <Text style={{ fontSize: 20 }}>🌱</Text>
           <Text style={[T.small, { color: c.text, flex: 1, fontWeight: '600' }]}>{gardenToday ? s.heroGardenOn : s.heroGarden}</Text>
         </Pressable>
         <Text style={[T.tiny, { color: c.faint, letterSpacing: 0 }]}>{s.heroGardenHelp} {garden.length ? s.heroGardenDays(garden.length) : ''}</Text>
@@ -109,15 +112,16 @@ export function HeroScreen({ s, c }: { s: Strings; c: Colors }) {
         {h.stats.map((st) => {
           const [abbr, source] = s.heroStatNames[st.key];
           const lead = st.key === h.cls.main || st.key === h.cls.second;
+          const sh = hue(c, STAT_HUE[st.key]).fill;
           return (
-            <View key={st.key} style={[styles.stat, { backgroundColor: c.panel, borderColor: lead ? c.accent : c.line, borderWidth: lead ? 2 : 1 }]}>
-              <Text style={[T.tiny, { color: c.accent, fontWeight: '700' }]}>{abbr}</Text>
+            <View key={st.key} style={[styles.stat, { backgroundColor: c.panel, borderColor: lead ? sh : c.line, borderWidth: lead ? 2 : 1, borderTopWidth: 4, borderTopColor: sh }]}>
+              <Text style={[T.tiny, { color: sh, fontWeight: '700' }]}>{abbr}</Text>
               <Text style={[styles.statValue, { color: c.text }]}>{st.value}</Text>
               <View style={[styles.mod, { borderColor: c.line, backgroundColor: c.code }]}>
                 <Text style={[T.tiny, { color: c.muted }]}>{mod(st.value)}</Text>
               </View>
               <View style={[styles.statTrack, { backgroundColor: c.code }]}>
-                <View style={[styles.statFill, { width: `${Math.round(st.progress * 100)}%`, backgroundColor: c.accent }]} />
+                <View style={[styles.statFill, { width: `${Math.round(st.progress * 100)}%`, backgroundColor: sh }]} />
               </View>
               <Text style={[styles.statSource, { color: c.muted }]} numberOfLines={2}>{source}</Text>
               <Text style={[styles.statSource, { color: c.faint }]}>{st.key === 'CON' ? s.heroConHelp(st.per) : s.heroStatHelp(st.per)}</Text>
@@ -160,7 +164,7 @@ export function HeroScreen({ s, c }: { s: Strings; c: Colors }) {
               <View key={key} style={[styles.classRow, { backgroundColor: c.panel, borderColor: key === h.cls.key ? c.accent : c.line }]}>
                 <Avatar look={previewLook(key, 1)} size={48} accent={c.accent} />
                 <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={[T.tiny, { color: c.accent, fontWeight: '700' }]}>{stats}</Text>
+                  <Text style={[T.tiny, { color: key === 'polymath' ? hue(c, 'violet').fill : hue(c, STAT_HUE[key.split('+')[0] as StatKey]).fill, fontWeight: '700' }]}>{stats}</Text>
                   <Text style={[T.small, { color: c.text, fontWeight: '600' }]}>{info.names.join(' → ')}</Text>
                   <Text style={[T.tiny, { color: c.muted, letterSpacing: 0 }]}>{info.about}</Text>
                 </View>
@@ -205,12 +209,12 @@ export function HeroStrip({ s, c, onPress }: { s: Strings; c: Colors; onPress: (
       </View>
       <View style={{ flex: 1, gap: 4 }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-          <Text style={{ color: c.accent, fontFamily: mono, fontWeight: '700', fontSize: 15 }}>LV {h.level}</Text>
+          <Text style={{ color: hue(c, 'violet').fill, fontFamily: mono, fontWeight: '700', fontSize: 15 }}>LV {h.level}</Text>
           <Text style={[T.small, { color: c.muted, flex: 1 }]} numberOfLines={1}>{s.heroClasses[h.cls.key].names[h.cls.tier]}</Text>
-          <Text style={[T.small, styles.grey, { color: h.streak ? c.now : c.faint, fontWeight: '700' }]}>🔥 {h.streak}</Text>
+          <Text style={[T.small, { color: h.streak ? hue(c, 'orange').fill : c.faint, fontWeight: '700', opacity: h.streak ? 1 : 0.6 }]}>🔥 {h.streak}</Text>
         </View>
         <View style={[styles.xpTrack, { backgroundColor: c.code, borderColor: c.line, height: 8 }]}>
-          <View style={[styles.xpFill, { width: `${Math.round((100 * h.into) / h.need)}%`, backgroundColor: c.accent }]} />
+          <View style={[styles.xpFill, { width: `${Math.round((100 * h.into) / h.need)}%`, backgroundColor: hue(c, 'violet').fill }]} />
         </View>
         <Text style={[T.tiny, { color: c.faint, letterSpacing: 0 }]}>{s.heroXp(h.into, h.need)}{h.todayXp ? ` · +${h.todayXp}` : ''}</Text>
       </View>
@@ -219,8 +223,6 @@ export function HeroStrip({ s, c, onPress }: { s: Strings; c: Colors; onPress: (
 }
 
 const styles = StyleSheet.create({
-  // Emoji are drawn in grey too (black & white theme).
-  grey: { filter: 'grayscale(1)' },
   page: { padding: 20, paddingBottom: 40, gap: 12 },
   card: { borderWidth: 1, borderRadius: 14, padding: 16 },
   heroCard: { flexDirection: 'row', gap: 14, alignItems: 'center' },
