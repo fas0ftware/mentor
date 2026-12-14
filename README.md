@@ -3,7 +3,7 @@
 # Mentor
 
 [![CI](https://github.com/fas0ftware/mentor/actions/workflows/ci.yml/badge.svg)](https://github.com/fas0ftware/mentor/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-0.7.0-blue)
+![Version](https://img.shields.io/badge/version-0.8.0-blue)
 ![Expo](https://img.shields.io/badge/Expo-SDK%2058-000020)
 ![Platform](https://img.shields.io/badge/platform-Android-3DDC84)
 
@@ -40,6 +40,8 @@ where the road goes; the app itself starts everyone at level 0.
   INT (software), WIS (math), CHA (freelance), each with its modifier and a bar to the next point.
   They start at 0; a **level test**'s result ("STR 6, INT 3, …", Turkish names too) sets the
   starting values, and lessons add points on top (5 software lessons = INT +1, and so on).
+  Since 0.8 the study plan can carry it (`@ Karakter: STR 2, DEX 13, …`): the phone takes it with the
+  plan, and a retest in a newer plan replaces it, but never values you typed by hand.
 - **A class from your stats, not a fixed pick**: the strongest stat decides (Code Acolyte for INT,
   Street Brawler for STR, Wandering Trader for CHA …); a second stat at least 75% as high makes a
   hybrid (CON + INT = Night Coder → Server Warden → System Paladin, INT + CHA = Gig Hunter → Digital
@@ -192,6 +194,7 @@ tools/check_secrets.py   CI guard: no tokens or home addresses in the code
 - [x] Tick from the reminder, the last 7 days (0.4)
 - [x] A dated study plan with daily lessons, goals, progress and a streak (0.5)
 - [x] Levels, a character sheet, classes from your stats with an avatar to match, streak bonus and costs, garden days (0.7)
+- [x] The level test's result taken with the study plan (0.8)
 - [ ] Reach Iris away from home (through ntfy's push or a tunnel you control)
 - [ ] A widget with the top three tasks
 - [ ] Pair by scanning a QR code on the Iris page
