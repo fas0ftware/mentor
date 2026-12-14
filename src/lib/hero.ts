@@ -114,6 +114,7 @@ export type HeroInput = {
   plan: Plan | null;
   garden: string[]; // garden days: skipped, they neither break nor extend the streak
   base: Partial<Record<StatKey, number>>;
+  health?: { xp: number; conDays: number }; // smoke-free days and beaten cravings (0.9)
 };
 
 export type Stat = { key: StatKey; base: number; earned: number; value: number; progress: number; per: number };
@@ -183,12 +184,12 @@ export function hero(input: HeroInput): Hero {
   }
   const earnedXp = [...xpByDay.entries()].filter(([d]) => d <= input.today).reduce((t, [, x]) => t + x, 0);
   const lostXp = missed * MISS_XP;
-  const xp = Math.max(0, earnedXp + bonusXp - lostXp);
+  const xp = Math.max(0, earnedXp + bonusXp - lostXp + (input.health?.xp ?? 0));
 
   const stats: Stat[] = STATS.map((key) => {
     const per = STAT_SOURCES[key].per;
-    // Discipline: active days, minus two for every missed day.
-    const count = key === 'CON' ? Math.max(0, active.size - 2 * missed) : (lessonCount[key] ?? 0);
+    // Discipline: active days and smoke-free days, minus two for every missed day.
+    const count = key === 'CON' ? Math.max(0, active.size + (input.health?.conDays ?? 0) - 2 * missed) : (lessonCount[key] ?? 0);
     const base = Math.max(0, Math.min(STAT_MAX, input.base[key] ?? 0));
     const earned = Math.floor(count / per);
     return { key, base, earned, value: Math.min(STAT_MAX, base + earned), progress: (count % per) / per, per };

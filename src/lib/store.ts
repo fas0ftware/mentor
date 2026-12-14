@@ -7,7 +7,8 @@ import type { Status, Task } from './iris';
 const K = { pairing: 'pairing', tasks: 'tasks', seen: 'seen', synced: 'synced', status: 'status' };
 // The program and preferences are not part of the pairing: unpairing keeps them.
 const P = { schedule: 'schedule', prefs: 'prefs', checks: 'checks', pulled: 'pulled', study: 'study', studyTicks: 'studyTicks', studyPulled: 'studyPulled',
-  checkCounts: 'checkCounts', garden: 'garden', heroBase: 'heroBase', heroBaseFromPlan: 'heroBaseFromPlan', heroSeen: 'heroSeen' };
+  checkCounts: 'checkCounts', garden: 'garden', heroBase: 'heroBase', heroBaseFromPlan: 'heroBaseFromPlan', heroSeen: 'heroSeen',
+  health: 'health', slips: 'slips', cravings: 'cravings', dizzy: 'dizzy', weights: 'weights', fuel: 'fuel' };
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -106,3 +107,29 @@ export const setHeroBaseFromPlan = (t: string) => write(P.heroBaseFromPlan, t);
 // The level and class ("INT/1") last shown, so a level up or a new class is announced once.
 export const getHeroSeen = () => read<{ level: number; cls?: string }>(P.heroSeen, { level: 0, cls: 'potato/0' });
 export const setHeroSeen = (v: { level: number; cls: string }) => write(P.heroSeen, v);
+
+// ---- Health (0.9) ----
+// Settings typed in the Health tab; the study plan's "@ Sağlık:" line fills what is not typed here.
+export const getHealthText = () => read<string>(P.health, '');
+export const setHealthText = (t: string) => write(P.health, t.slice(0, 400));
+// Cigarettes smoked after the quit date (each one a time), cravings beaten, dizzy spells.
+export const getSlips = () => read<number[]>(P.slips, []);
+export const addSlip = (t: number) => write(P.slips, [...getSlips(), t].slice(-2000));
+export const getCravings = () => read<number[]>(P.cravings, []);
+export const addCraving = (t: number) => write(P.cravings, [...getCravings(), t].slice(-5000));
+export const getDizzy = () => read<number[]>(P.dizzy, []);
+export const addDizzy = (t: number) => write(P.dizzy, [...getDizzy(), t].slice(-500));
+export type WeightEntry = { day: string; kg: number; waist?: number };
+export const getWeights = () => read<WeightEntry[]>(P.weights, []);
+export function addWeight(w: WeightEntry) {
+  write(P.weights, [...getWeights().filter((x) => x.day !== w.day), w].slice(-1000));
+}
+// Water glasses, mineral water and salt per day: { "2026-12-20": { water: 6, mineral: 1, salt: 1 } }
+export type Fuel = { water: number; mineral: number; salt: number };
+export const getFuel = () => read<Record<string, Fuel>>(P.fuel, {});
+export function setFuel(day: string, f: Fuel) {
+  const all = getFuel();
+  all[day] = f;
+  const keep = Object.keys(all).sort().slice(-120);
+  write(P.fuel, Object.fromEntries(keep.map((k) => [k, all[k]])));
+}

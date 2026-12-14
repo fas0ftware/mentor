@@ -6,6 +6,13 @@ import { hero, parseBase, type Hero } from './lib/hero';
 import type { Look } from './screens/Avatar';
 import * as store from './lib/store';
 import { adoptBase, parseStudy } from './lib/study';
+import { healthXp, parseHealth, smoking, type HealthSettings } from './lib/health';
+
+/** The health settings: the plan's "@ Sağlık:" line, then what was typed in the Health tab on top. */
+export function currentHealth(planText = store.getStudyText()): HealthSettings {
+  const fromPlan = parseHealth(planText ? parseStudy(planText).health : '').settings;
+  return parseHealth(store.getHealthText(), fromPlan).settings;
+}
 
 const listeners = new Set<() => void>();
 export function heroChanged() {
@@ -33,6 +40,7 @@ export function currentHero(now = new Date()): Hero {
     plan,
     garden: store.getGarden(),
     base: parseBase(store.getHeroBase()).base,
+    health: healthXp(smoking(currentHealth(text), store.getSlips(), now.getTime()), store.getCravings()),
   });
 }
 
