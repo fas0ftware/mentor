@@ -14,15 +14,18 @@ import { SettingsScreen } from './screens/SettingsScreen';
 import { StudyScreen } from './screens/StudyScreen';
 import { TasksScreen } from './screens/TasksScreen';
 import { TodayScreen } from './screens/TodayScreen';
+import { HealthScreen } from './screens/HealthScreen';
 import { HeroScreen } from './screens/HeroScreen';
 import { Avatar } from './screens/Avatar';
 import { currentHero, lookOf, useHero } from './heroState';
 import { titleIndex } from './lib/hero';
-import { mono, sans, sansBold } from './theme';
+import { hue, mono, sans, sansBold } from './theme';
 import { useColors, type Colors } from './theme';
 
-type Tab = 'today' | 'hero' | 'study' | 'schedule' | 'tasks' | 'settings';
-const ICONS: Record<Tab, string> = { today: '◷', hero: '⚔', study: '✎', schedule: '☰', tasks: '✓', settings: '⚙' };
+type Tab = 'today' | 'hero' | 'health' | 'study' | 'schedule' | 'tasks' | 'settings';
+const ICONS: Record<Tab, string> = { today: '◷', hero: '⚔', health: '♥', study: '✎', schedule: '☰', tasks: '✓', settings: '⚙' };
+// Each tab has its colour when it is open.
+const TAB_HUE: Record<Tab, string> = { today: 'blue', hero: 'violet', health: 'red', study: 'pink', schedule: 'amber', tasks: 'orange', settings: 'slate' };
 
 function reapply(prefs: store.Prefs) {
   const items = parseSchedule(store.getScheduleText()).items;
@@ -52,7 +55,7 @@ export default function App() {
   };
 
   const badge = store.getPairing() ? openTasks(store.getTasks()).length : 0;
-  const labels: Record<Tab, string> = { today: s.tabToday, hero: s.tabHero, study: s.tabStudy, schedule: s.tabSchedule, tasks: s.tabTasks, settings: s.tabSettings };
+  const labels: Record<Tab, string> = { today: s.tabToday, hero: s.tabHero, health: s.tabHealth, study: s.tabStudy, schedule: s.tabSchedule, tasks: s.tabTasks, settings: s.tabSettings };
 
   return (
     <SafeAreaProvider>
@@ -61,6 +64,7 @@ export default function App() {
         <View style={{ flex: 1 }}>
           {tab === 'today' ? <TodayScreen s={s} c={c} goSchedule={() => setTab('schedule')} goTasks={() => setTab('tasks')} goHero={() => setTab('hero')} /> : null}
           {tab === 'hero' ? <HeroScreen s={s} c={c} /> : null}
+          {tab === 'health' ? <HealthScreen s={s} c={c} /> : null}
           {tab === 'study' ? <StudyScreen s={s} c={c} /> : null}
           {tab === 'schedule' ? <ScheduleScreen s={s} c={c} prefs={prefs} /> : null}
           {tab === 'tasks' ? <TasksScreen s={s} c={c} onSettings={() => setTab('settings')} /> : null}
@@ -72,7 +76,7 @@ export default function App() {
       <SafeAreaView edges={['bottom']} style={{ backgroundColor: c.panel }}>
         <View style={[styles.bar, { borderTopColor: c.line, backgroundColor: c.panel }]}>
           {(Object.keys(ICONS) as Tab[]).map((t) => (
-            <TabButton key={t} c={c} active={tab === t} icon={ICONS[t]} label={labels[t]} badge={t === 'tasks' ? badge : 0} onPress={() => setTab(t)} />
+            <TabButton key={t} c={c} hueName={TAB_HUE[t]} active={tab === t} icon={ICONS[t]} label={labels[t]} badge={t === 'tasks' ? badge : 0} onPress={() => setTab(t)} />
           ))}
           {/* Light/dark switch on every screen; saved in the app's settings like the choice in Settings. */}
           <ThemeButton c={c} label={s.themeOpt[c.isDark ? 'light' : 'dark']} onPress={() => onPrefs({ ...prefs, theme: c.isDark ? 'light' : 'dark' })} />
@@ -137,15 +141,15 @@ function ThemeButton({ c, label, onPress }: { c: Colors; label: string; onPress:
   );
 }
 
-function TabButton({ c, active, icon, label, badge, onPress }: { c: Colors; active: boolean; icon: string; label: string; badge: number; onPress: () => void }) {
-  const color = active ? c.accent : c.muted;
+function TabButton({ c, hueName, active, icon, label, badge, onPress }: { c: Colors; hueName: string; active: boolean; icon: string; label: string; badge: number; onPress: () => void }) {
+  const color = active ? hue(c, hueName).fill : c.muted;
   return (
     <Pressable accessibilityRole="tab" accessibilityState={{ selected: active }} accessibilityLabel={label} onPress={onPress} style={styles.tab}>
       <View>
         <Text style={[styles.icon, { color }]}>{icon}</Text>
         {badge ? (
-          <View style={[styles.badge, { backgroundColor: c.now }]}>
-            <Text style={[styles.badgeText, { color: c.bg }]}>{badge > 9 ? '9+' : badge}</Text>
+          <View style={[styles.badge, { backgroundColor: hue(c, 'red').fill }]}>
+            <Text style={[styles.badgeText, { color: hue(c, 'red').on }]}>{badge > 9 ? '9+' : badge}</Text>
           </View>
         ) : null}
       </View>
