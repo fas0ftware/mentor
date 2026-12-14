@@ -7,16 +7,19 @@
 //   2026-12-07 Pzt                                  <- a day
 //   Yazılım 90 | Terminal ve bash (1/4) | Yazilim/02-terminal.md   <- subject minutes | topic | note file
 //
+//   @ Karakter: STR 2, DEX 13, CON 5, INT 9, WIS 13, CHA 10   <- the level test's result (Hero tab)
+//
 // Lines starting with "//" are comments. A lesson's id is "<date>#<n>" (n-th lesson of that day),
 // so a ticked lesson stays ticked when the same plan is taken again.
 
 export type Lesson = { id: string; subject: string; minutes: number; text: string; file: string };
 export type StudyDay = { date: string; lessons: Lesson[] };
 export type StudyWeek = { no: number; start: string; title: string; goals: string[]; days: StudyDay[] };
-export type Plan = { weeks: StudyWeek[]; errors: number[] };
+export type Plan = { weeks: StudyWeek[]; errors: number[]; base: string };
 
 const WEEK = /^#\s*(?:Hafta|Week)\s+(\d+)\s*[·|-]\s*(\d{4}-\d{2}-\d{2})\s*(?:[·|-]\s*(.*))?$/i;
 const DAY = /^(\d{4}-\d{2}-\d{2})(?:\s+\S+)?$/;
+const BASE = /^@\s*(?:Karakter|Seviye testi|Level test|Hero)\s*:\s*(.+)$/i;
 const LESSON = /^(.+?)\s+(\d{1,3})\s*\|\s*([^|]+?)\s*(?:\|\s*(.+?))?\s*$/;
 export const MAX_TEXT = 200000;
 
@@ -32,6 +35,7 @@ export function dateKey(d: Date): string {
 export function parseStudy(input: string): Plan {
   const weeks: StudyWeek[] = [];
   const errors: number[] = [];
+  let base = '';
   let week: StudyWeek | null = null;
   let day: StudyDay | null = null;
   input
@@ -41,7 +45,12 @@ export function parseStudy(input: string): Plan {
     .forEach((raw, i) => {
       const line = raw.trim();
       if (!line || line.startsWith('//')) return;
-      let m = WEEK.exec(line);
+      let m = BASE.exec(line);
+      if (m) {
+        if (!base) base = m[1].trim().slice(0, 200);
+        return;
+      }
+      m = WEEK.exec(line);
       if (m && validDate(m[2])) {
         week = { no: Number(m[1]), start: m[2], title: (m[3] ?? '').trim(), goals: [], days: [] };
         weeks.push(week);
@@ -80,7 +89,15 @@ export function parseStudy(input: string): Plan {
       }
       errors.push(i + 1);
     });
-  return { weeks, errors };
+  return { weeks, errors, base };
+}
+
+// The level test's result in the plan becomes the Hero tab's starting values, unless they were typed
+// by hand: `stored` is what the phone has, `fromPlan` what an earlier plan set. A retest in a newer
+// plan replaces an earlier plan's values; a hand-typed value is never overwritten.
+export function adoptBase(planBase: string, stored: string, fromPlan: string): string | null {
+  if (!planBase || planBase === stored) return null;
+  return !stored.trim() || stored === fromPlan ? planBase : null;
 }
 
 export function findDay(plan: Plan, date: string): { week: StudyWeek; day: StudyDay } | null {

@@ -3,7 +3,7 @@ import { AppState, Pressable, ScrollView, StyleSheet, Text, View } from 'react-n
 import * as Clipboard from 'expo-clipboard';
 import type { Strings } from '../lib/i18n';
 import * as store from '../lib/store';
-import { heroChanged } from '../heroState';
+import { heroChanged, takePlanBase } from '../heroState';
 import {
   addDays, behind, dateKey, findDay, findWeek, firstDay, lastDay, parseStudy, progress, streak, toggle, totalMinutes,
   type Lesson,
@@ -59,6 +59,7 @@ export function StudyScreen({ s, c }: { s: Strings; c: Colors }) {
       return;
     }
     store.setStudyText(got);
+    takePlanBase(got);
     setText(got);
     setNote(s.studyPasted(p.weeks.length));
     applyStudy(p).catch(() => {});

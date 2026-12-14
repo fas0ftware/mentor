@@ -7,7 +7,7 @@ import type { Status, Task } from './iris';
 const K = { pairing: 'pairing', tasks: 'tasks', seen: 'seen', synced: 'synced', status: 'status' };
 // The program and preferences are not part of the pairing: unpairing keeps them.
 const P = { schedule: 'schedule', prefs: 'prefs', checks: 'checks', pulled: 'pulled', study: 'study', studyTicks: 'studyTicks', studyPulled: 'studyPulled',
-  checkCounts: 'checkCounts', garden: 'garden', heroBase: 'heroBase', heroSeen: 'heroSeen' };
+  checkCounts: 'checkCounts', garden: 'garden', heroBase: 'heroBase', heroBaseFromPlan: 'heroBaseFromPlan', heroSeen: 'heroSeen' };
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -100,6 +100,9 @@ export function toggleGarden(day: string): string[] {
 // The level test's result ("STR 6, INT 3"): the stats' starting values. Empty = all 0.
 export const getHeroBase = () => read<string>(P.heroBase, '');
 export const setHeroBase = (t: string) => write(P.heroBase, t);
+// The value a study plan's "@ Karakter:" line set last (so a hand-typed value is told apart).
+export const getHeroBaseFromPlan = () => read<string>(P.heroBaseFromPlan, '');
+export const setHeroBaseFromPlan = (t: string) => write(P.heroBaseFromPlan, t);
 // The level and class ("INT/1") last shown, so a level up or a new class is announced once.
 export const getHeroSeen = () => read<{ level: number; cls?: string }>(P.heroSeen, { level: 0, cls: 'potato/0' });
 export const setHeroSeen = (v: { level: number; cls: string }) => write(P.heroSeen, v);

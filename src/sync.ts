@@ -7,6 +7,7 @@ import { markSeen, newUrgent, planText } from './lib/tasks';
 import { applySchedule, applyStudy, dismissTask, hasPermission, notifyTask, schedulePlan } from './notifications';
 import { parseSchedule } from './lib/schedule';
 import { parseStudy } from './lib/study';
+import { takePlanBase } from './heroState';
 
 export type SyncResult = { ok: true; tasks: Task[] } | { ok: false; error: string; tasks: Task[] };
 
@@ -71,6 +72,7 @@ async function pullStudy(client: IrisClient) {
     if (!parseStudy(text).weeks.length) return;
     store.setStudyText(text);
     store.setStudyPulled(updated);
+    takePlanBase(text);
   } catch {
     /* an older Iris without /api/study, or offline */
   }

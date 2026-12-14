@@ -5,11 +5,22 @@ import { dayKey } from './lib/schedule';
 import { hero, parseBase, type Hero } from './lib/hero';
 import type { Look } from './screens/Avatar';
 import * as store from './lib/store';
-import { parseStudy } from './lib/study';
+import { adoptBase, parseStudy } from './lib/study';
 
 const listeners = new Set<() => void>();
 export function heroChanged() {
   for (const fn of listeners) fn();
+}
+
+// A plan's "@ Karakter:" line (the level test's result) becomes the starting values, unless the
+// values here were typed by hand. Returns true when something changed.
+export function takePlanBase(planText: string): boolean {
+  const next = adoptBase(parseStudy(planText).base, store.getHeroBase(), store.getHeroBaseFromPlan());
+  if (next === null) return false;
+  store.setHeroBase(next);
+  store.setHeroBaseFromPlan(next);
+  heroChanged();
+  return true;
 }
 
 export function currentHero(now = new Date()): Hero {

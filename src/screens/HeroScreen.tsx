@@ -22,6 +22,12 @@ export function HeroScreen({ s, c }: { s: Strings; c: Colors }) {
   const today = dayKey(new Date());
   const [garden, setGarden] = useState(store.getGarden);
   const [baseText, setBaseText] = useState(store.getHeroBase);
+  // a plan from the computer may have brought the level test's result: re-read it when the hero changes
+  const [seenHero, setSeenHero] = useState(h);
+  if (seenHero !== h) {
+    setSeenHero(h);
+    setBaseText(store.getHeroBase());
+  }
   const [note, setNote] = useState('');
   const [gallery, setGallery] = useState(false);
   const gardenToday = garden.includes(today);

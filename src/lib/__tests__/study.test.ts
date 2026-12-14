@@ -1,4 +1,4 @@
-import { addDays, behind, dayText, findDay, findWeek, firstDay, lastDay, parseStudy, progress, streak, toggle, totalMinutes } from '../study';
+import { addDays, adoptBase, behind, dayText, findDay, findWeek, firstDay, lastDay, parseStudy, progress, streak, toggle, totalMinutes } from '../study';
 import { pick } from '../i18n';
 
 const PLAN = `// Ders planı
@@ -108,5 +108,26 @@ describe('the morning note', () => {
   it('adds days across months', () => {
     expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
     expect(addDays('2027-03-01', -1)).toBe('2027-02-28');
+  });
+});
+
+describe('the level test line', () => {
+  it('is read once, from anywhere outside a lesson, and is not an error', () => {
+    const p = parseStudy(`// plan\n@ Karakter: STR 2, DEX 13, CON 5\n@ Seviye testi: INT 9\n${PLAN}`);
+    expect(p.base).toBe('STR 2, DEX 13, CON 5');
+    expect(p.weeks.length).toBe(2);
+    expect(parseStudy(PLAN).base).toBe('');
+    expect(parseStudy('@ level test: WIS 4\n').base).toBe('WIS 4');
+  });
+
+  it('fills empty values and replaces an earlier plan\'s, never hand-typed ones', () => {
+    const t = 'STR 2, DEX 13';
+    expect(adoptBase(t, '', '')).toBe(t);
+    expect(adoptBase(t, '  ', '')).toBe(t);
+    expect(adoptBase(t, t, t)).toBeNull(); // nothing new
+    expect(adoptBase('STR 4, DEX 13', t, t)).toBe('STR 4, DEX 13'); // a retest
+    expect(adoptBase(t, 'STR 5', t)).toBeNull(); // typed by hand after the plan set it
+    expect(adoptBase(t, 'STR 5', '')).toBeNull(); // typed by hand before any plan
+    expect(adoptBase('', '', '')).toBeNull();
   });
 });
