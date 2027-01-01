@@ -1,6 +1,6 @@
 {
   "name": "mentor",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "main": "index.ts",
   "private": true,
   "scripts": {
@@ -40,9 +40,9 @@
     "preset": "jest-expo"
   },
   "overrides": {
-    "minimatch@9": "11.0.13",
-    "minimatch@10": "11.0.13",
-    "minimatch@11": "11.0.13",
+    "minimatch@9": "11.0.25",
+    "minimatch@10": "11.0.25",
+    "minimatch@11": "11.0.25",
     "glob@10": "14.0.6",
     "glob@13": "14.0.6",
     "glob@14": "14.0.6",
