@@ -3,7 +3,7 @@
 # Mentor
 
 [![CI](https://github.com/fas0ftware/mentor/actions/workflows/ci.yml/badge.svg)](https://github.com/fas0ftware/mentor/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-0.10.0-blue)
+![Version](https://img.shields.io/badge/version-0.11.0-blue)
 ![Expo](https://img.shields.io/badge/Expo-SDK%2058-000020)
 ![Platform](https://img.shields.io/badge/platform-Android-3DDC84)
 
@@ -60,13 +60,23 @@ where the road goes; the app itself starts everyone at level 0.
   a missed day takes 40 XP and two days of CON, and the avatar looks tired (dark rings, 💤) for
   three days. A streak of 7+ days makes it glow.
 - **Garden days**: mark a day you cannot study and the streak skips it: no loss, no gain.
-- Today opens with a strip (mini avatar, level, XP bar, streak) that leads to the Hero tab.
+- The first tab opens with a strip (mini avatar, level, XP bar, streak) that leads to the Hero tab.
 
 **Look (0.6):** the same cyber look as the computer tools: a night background, neon mint accent, amber for "now", monospace headings, sharp corners. Dark by default; Settings → Theme → Light still gives a light screen.
 
+**Work, not clock times (0.11).** The first tab asks two things: what did you do, and for how long?
+- Pick an area: software, security, maths, Turkish, sport, diet, job, other.
+- Choose one of the plan's next lessons for it, or write your own words; enter **hours and minutes** or
+  tap 15 min … 2 h. *I finished this topic* ticks the lesson and offers the next one. Nothing is "late":
+  the next lesson waits until you get to it. Forgot yesterday? Switch to **Yesterday**.
+- **Diet** has no hours: write the meal, say whether you kept to it, count water, mineral water and salt.
+- **This week** adds up each area next to what the plan has for it. Logged minutes are the character's XP.
+- No clock reminders wanted at all? A schedule with only a comment line (`// no clock`) turns off the
+  timed ones, the 08:15 lesson note and the morning task plan too. The timed day lives in the Schedule tab.
+
 **A day that starts when you wake (0.10).** For irregular sleep: write `+1:30` instead of a clock time
 and it means *an hour and a half after waking*.
-- Tap **I'm up** and every reminder of the day is set from that moment; the times on the screen are
+- In the Schedule tab, tap **I'm up** and every reminder of the day is set from that moment; the times on the screen are
   real clock times. Forgot to tap? *Up 30 min ago*, or move the whole day 15 minutes at a time.
 - **Nothing rings while you sleep.** Before waking and after the schedule's last line the app is quiet;
   the day's lessons and the open tasks are told after you tap. A silent note with an **I'm up** button
@@ -76,7 +86,7 @@ and it means *an hour and a half after waking*.
 - The eating window can count from waking too (`omad +9:00-10:00`). Lines with a clock time still work
   in the same schedule, for appointments.
 
-**Today**
+**Schedule: the day**
 - **Now**, in large type: what you should be doing, until when, how much is left, a slim progress bar.
 - **Next**: what comes after it and in how long.
 - **The day** as a timeline; the current part is highlighted, past parts fade, tap one to tick it.
@@ -199,6 +209,8 @@ src/lib/hero.ts          XP, levels, streak bonus and costs, garden days, stats,
 src/screens/Avatar.tsx   the avatar: body, clothes, items and hats per class and tier, from views
 src/lib/study.ts         parse a study plan, progress, streak, the morning note (tested)
 src/lib/schedule.ts      parse a schedule, now/next, the weekly reminders (tested)
+src/lib/work.ts          the work log: areas, typed hours, next lessons, week totals (tested)
+src/screens/WorkScreen.tsx  the first tab: what you did and for how long
 src/lib/wake.ts          a day counted from waking: which day it is, its clock times, quiet hours (tested)
 src/day.ts               "I'm up", moving the day, setting every reminder again
 src/sync.ts              one sync: fetch, keep, announce new urgent tasks, refresh the plan
@@ -219,6 +231,7 @@ tools/check_secrets.py   CI guard: no tokens or home addresses in the code
 - [x] Levels, a character sheet, classes from your stats with an avatar to match, streak bonus and costs, garden days (0.7)
 - [x] The level test's result taken with the study plan (0.8)
 - [x] A schedule counted from waking, for irregular sleep (0.10)
+- [x] A work log: what you did and for how long, per area (0.11)
 - [ ] Reach Iris away from home (through ntfy's push or a tunnel you control)
 - [ ] A widget with the top three tasks
 - [ ] Pair by scanning a QR code on the Iris page
