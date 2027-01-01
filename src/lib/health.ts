@@ -14,7 +14,7 @@ export type HealthSettings = {
   quit: string;            // YYYY-MM-DD, '' = not set
   perDay: number;          // cigarettes a day before quitting, 0 = not set
   packPrice: number;       // price of a pack of 20, 0 = not set
-  eatStart: string;        // HH:MM
+  eatStart: string;        // HH:MM, or +H:MM after waking (lib/wake.ts)
   eatEnd: string;          // HH:MM
   longFrom: string;        // YYYY-MM-DD, '' = no long fasts
   longTo: string;
@@ -29,7 +29,10 @@ export const DEFAULT_HEALTH: HealthSettings = {
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME = /^([01]?\d|2[0-3]):([0-5]\d)$/;
+const AFTER = /^\+(\d{1,2}):([0-5]\d)$/;
 const norm = (t: string) => {
+  const a = AFTER.exec(t);
+  if (a) return Number(a[1]) < 24 ? `+${a[1].padStart(2, '0')}:${a[2]}` : null;
   const m = TIME.exec(t);
   return m ? `${m[1].padStart(2, '0')}:${m[2]}` : null;
 };
@@ -58,8 +61,8 @@ export function parseHealth(text: string, base: HealthSettings = DEFAULT_HEALTH)
     } else if (['omad', 'öğün', 'ogun', 'meal'].includes(key)) {
       const m = /^(\S+)\s*-\s*(\S+)$/.exec(value);
       const a = m && norm(m[1]);
-      const b = m && norm(m[2]);
-      ok = Boolean(a && b && a < b);
+      const b = m && norm(a?.startsWith('+') && !m[2].startsWith('+') ? `+${m[2]}` : m[2]);
+      ok = Boolean(a && b && a[0] === '+' === (b[0] === '+') && a < b);
       if (ok) {
         s.eatStart = a as string;
         s.eatEnd = b as string;
@@ -89,7 +92,11 @@ export function parseHealth(text: string, base: HealthSettings = DEFAULT_HEALTH)
 // ---- dates ------------------------------------------------------------------------------------
 const pad = (n: number) => String(n).padStart(2, '0');
 export const dayOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-function at(day: string, hhmm: string): number {
+/** When that day's waking was; without it 08:00 stands in. */
+export type WakeOn = (day: string) => number | undefined;
+function at(day: string, hhmm: string, wake?: WakeOn): number {
+  const a = AFTER.exec(hhmm);
+  if (a) return (wake?.(day) ?? at(day, '08:00')) + (Number(a[1]) * 60 + Number(a[2])) * 60000;
   const [y, m, d] = day.split('-').map(Number);
   const [h, mi] = hhmm.split(':').map(Number);
   return new Date(y, m - 1, d, h, mi, 0, 0).getTime();
@@ -159,12 +166,12 @@ export function longFast(s: HealthSettings, sunday: string, garden: string[]): '
 }
 
 /** The eating windows of one day. */
-export function windows(s: HealthSettings, day: string, garden: string[]): Window[] {
+export function windows(s: HealthSettings, day: string, garden: string[], wake?: WakeOn): Window[] {
   const out: Window[] = [];
   if (weekday(day) === 1 && longFast(s, shift(day, -1), garden) === 'yes') {
-    out.push({ start: at(day, s.longBreak), end: at(day, s.longBreak) + HOUR, kind: 'break' });
+    out.push({ start: at(day, s.longBreak, wake), end: at(day, s.longBreak, wake) + HOUR, kind: 'break' });
   }
-  if (longFast(s, day, garden) !== 'yes') out.push({ start: at(day, s.eatStart), end: at(day, s.eatEnd), kind: 'meal' });
+  if (longFast(s, day, garden) !== 'yes') out.push({ start: at(day, s.eatStart, wake), end: at(day, s.eatEnd, wake), kind: 'meal' });
   return out;
 }
 
@@ -178,10 +185,10 @@ export type Fasting = {
   planned: number;        // hours this fast is planned to last
 };
 
-export function fasting(s: HealthSettings, now: number, garden: string[]): Fasting {
+export function fasting(s: HealthSettings, now: number, garden: string[], wake?: WakeOn): Fasting {
   const today = dayOf(new Date(now));
   const all: Window[] = [];
-  for (let i = -3; i <= 3; i++) all.push(...windows(s, shift(today, i), garden));
+  for (let i = -3; i <= 3; i++) all.push(...windows(s, shift(today, i), garden, wake));
   all.sort((a, b) => a.start - b.start);
   const current = all.find((w) => w.start <= now && now < w.end);
   const next = all.find((w) => w.start > now) ?? null;

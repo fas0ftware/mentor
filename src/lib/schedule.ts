@@ -6,6 +6,8 @@
 //   09:00-12:00 Derin çalışma      <- a block with an end (hourly reminders inside, if on)
 //   Cmt, Paz
 //   10:00 Kahvaltı
+//   Her gün
+//   +0:30-2:00 Yazılım             <- counted from waking ("I'm up", lib/wake.ts), not from midnight
 //
 // Days: Pzt Sal Çar Per Cum Cmt Paz (or Mon..Sun), ranges "Pzt-Cum", lists "Cmt, Paz",
 // "Her gün" / "Daily", "Hafta içi" / "Weekdays", "Hafta sonu" / "Weekend".
@@ -13,6 +15,7 @@
 
 export type Item = {
   id: string;
+  rel?: true; // counted from waking: start and end are minutes after it
   start: number; // minutes after midnight
   end: number | null; // minutes after midnight, or null (lasts until the next item)
   text: string;
@@ -40,6 +43,7 @@ const GROUPS: Record<string, number[]> = {
 export const SHORT_DAYS = { tr: ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'], en: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] };
 
 const LINE = /^(\d{1,2})[:.](\d{2})(?:\s*[-–—]\s*(\d{1,2})[:.](\d{2}))?\s+(.+)$/;
+const AFTER = /^\+\s*(\d{1,2})[:.](\d{2})(?:\s*[-–—]\s*\+?(\d{1,2})[:.](\d{2}))?\s+(.+)$/;
 const MAX_ITEMS = 120;
 
 function clock(h: string, m: string): number | null {
@@ -86,7 +90,8 @@ export function parseSchedule(input: string): ParseResult {
   text.split('\n').forEach((raw, i) => {
     const line = raw.trim();
     if (!line || line.startsWith('//')) return;
-    const m = LINE.exec(line);
+    const after = AFTER.exec(line);
+    const m = after ?? LINE.exec(line);
     if (m) {
       const start = clock(m[1], m[2]);
       const end = m[3] !== undefined ? clock(m[3], m[4]) : null;
@@ -96,7 +101,7 @@ export function parseSchedule(input: string): ParseResult {
       }
       if (items.length < MAX_ITEMS) {
         const t = m[5].trim().slice(0, 140);
-        items.push({ id: idFor(days, start, t, items.length), start, end, text: t, days });
+        items.push({ id: `${after ? 'w' : ''}${idFor(days, start, t, items.length)}`, ...(after ? { rel: true as const } : {}), start, end, text: t, days });
       }
       return;
     }
@@ -139,12 +144,15 @@ export function itemsFor(items: Item[], day: number): Item[] {
 export function endOf(item: Item, sameDay: Item[]): number {
   if (item.end !== null) return item.end;
   const next = sameDay.find((x) => x.start > item.start);
-  return next ? next.start : 1440;
+  return next ? next.start : Math.max(1440, item.start + 60);
 }
 
 export function nowAndNext(items: Item[], at: Date): { now: Item | null; next: Item | null; progress: number } {
-  const today = itemsFor(items, weekday(at));
-  const m = at.getHours() * 60 + at.getMinutes();
+  return nowIn(itemsFor(items, weekday(at)), at.getHours() * 60 + at.getMinutes());
+}
+
+/** The same for one day's items at a minute of that day. */
+export function nowIn(today: Item[], m: number): { now: Item | null; next: Item | null; progress: number } {
   let now: Item | null = null;
   for (const it of today) if (it.start <= m && m < endOf(it, today)) now = it;
   const next = today.find((it) => it.start > m) ?? null;
@@ -153,6 +161,12 @@ export function nowAndNext(items: Item[], at: Date): { now: Item | null; next: I
 }
 
 export const fmt = (min: number) => `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+
+/** An item's time as it is written: "09:00–12:00", or "+1:00–2:30" after waking. */
+export function timeText(it: Item, dash = '–'): string {
+  const f = (m: number) => (it.rel ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}` : fmt(m));
+  return `${it.rel ? '+' : ''}${f(it.start)}${it.end !== null ? `${dash}${f(it.end)}` : ''}`;
+}
 
 export function toText(items: Item[], lang: 'tr' | 'en' = 'tr'): string {
   const names = SHORT_DAYS[lang];
@@ -167,7 +181,7 @@ export function toText(items: Item[], lang: 'tr' | 'en' = 'tr'): string {
     const header = days.length === 7 ? (lang === 'tr' ? 'Her gün' : 'Daily') : days.map((d) => names[d]).join(', ');
     if (out.length) out.push('');
     out.push(header);
-    for (const it of list) out.push(`${fmt(it.start)}${it.end !== null ? `-${fmt(it.end)}` : ''} ${it.text}`);
+    for (const it of list) out.push(`${timeText(it, '-')} ${it.text}`);
   }
   return out.join('\n');
 }
@@ -176,41 +190,76 @@ export type Reminder = { id: string; day: number; minute: number; title: string;
 
 // The weekly reminders to set: one at the start of every item (minus `lead` minutes), and with
 // `hourly` one at every full hour inside a block that has an end. Capped below Android's alarm limit.
-export function reminders(
-  items: Item[],
-  opts: { hourly: boolean; lead: number; strings: { startsNow: string; startsIn: (m: number) => string; still: (n: number, of: number) => string; until: (t: string) => string } },
-  cap = 400,
-): Reminder[] {
+type RemindOpts = { hourly: boolean; lead: number; strings: { startsNow: string; startsIn: (m: number) => string; still: (n: number, of: number) => string; until: (t: string) => string } };
+export function reminders(items: Item[], opts: RemindOpts, cap = 400): Reminder[] {
   const out: Reminder[] = [];
   for (let day = 0; day < 7; day++) {
-    const today = itemsFor(items, day);
-    for (const it of today) {
-      const end = endOf(it, today);
-      const at = (it.start - opts.lead + 1440) % 1440;
-      const until = it.end !== null || end < 1440 ? opts.strings.until(fmt(end)) : '';
-      out.push({
-        id: `${it.id}|${day}|start`,
-        day: it.start - opts.lead < 0 ? (day + 6) % 7 : day,
-        minute: at,
-        title: `${fmt(it.start)} · ${it.text}`,
-        body: [opts.lead > 0 ? opts.strings.startsIn(opts.lead) : opts.strings.startsNow, until].filter(Boolean).join(' · '),
-      });
-      if (opts.hourly && it.end !== null) {
-        const hours = Math.floor((it.end - it.start - 1) / 60);
-        for (let h = 1; h <= hours; h++) {
-          out.push({
-            id: `${it.id}|${day}|h${h}`,
-            day,
-            minute: it.start + h * 60,
-            title: `${fmt(it.start + h * 60)} · ${it.text}`,
-            body: [opts.strings.still(h + 1, hours + 1), until].filter(Boolean).join(' · '),
-          });
-        }
-      }
+    for (const r of dayReminders(itemsFor(items, day), day, opts)) {
+      out.push(r.minute < 0 ? { ...r, day: (day + 6) % 7, minute: r.minute + 1440 } : r);
     }
   }
   return out.slice(0, cap);
 }
+
+/** One day's reminders; a minute may lie before or after that day's midnight. */
+export function dayReminders(today: Item[], day: number, opts: RemindOpts): Reminder[] {
+  const out: Reminder[] = [];
+  for (const it of today) {
+    const end = endOf(it, today);
+    const until = it.end !== null || end < 1440 ? opts.strings.until(fmt(end)) : '';
+    out.push({
+      id: `${it.id}|${day}|start`,
+      day,
+      minute: it.start - opts.lead,
+      title: `${fmt(it.start)} · ${it.text}`,
+      body: [opts.lead > 0 ? opts.strings.startsIn(opts.lead) : opts.strings.startsNow, until].filter(Boolean).join(' · '),
+    });
+    if (opts.hourly && it.end !== null) {
+      const hours = Math.floor((it.end - it.start - 1) / 60);
+      for (let h = 1; h <= hours; h++) {
+        out.push({
+          id: `${it.id}|${day}|h${h}`,
+          day,
+          minute: it.start + h * 60,
+          title: `${fmt(it.start + h * 60)} · ${it.text}`,
+          body: [opts.strings.still(h + 1, hours + 1), until].filter(Boolean).join(' · '),
+        });
+      }
+    }
+  }
+  return out;
+}
+
+// The same kind of day, counted from waking: for irregular sleep.
+export const EXAMPLE_WAKE_TR = `// Saat yok: +1:30, uyandıktan 1,5 saat sonra demek. Kalkınca "Uyandım"a bas.
+
+Her gün
++0:00 Kalk, bir bardak su iç
++0:30-2:00 Derin çalışma: en önemli iş
++2:00 Mola: kalk, yürü
++2:20-3:30 Proje işleri
++4:00 Yemek
++5:00-6:00 Küçük işler
++8:00 Bundan sonra kahve yok
++9:00 Yürüyüş ya da spor
++10:00 Akşam yemeği
++14:30 Ekranı bırak
++15:00 Yat`;
+
+export const EXAMPLE_WAKE_EN = `// No clock: +1:30 means an hour and a half after waking. Tap "I'm up" when you get up.
+
+Daily
++0:00 Get up, drink a glass of water
++0:30-2:00 Deep work: the most important task
++2:00 Break: get up, walk
++2:20-3:30 Project work
++4:00 Meal
++5:00-6:00 Small things
++8:00 No coffee from here on
++9:00 Walk or workout
++10:00 Dinner
++14:30 Screens off
++15:00 Bed`;
 
 export const EXAMPLE_TR = `// Örnek program. Kendi programını yaz ya da yapıştır.
 // Biçim: SAAT metin  ya da  BAŞLANGIÇ-BİTİŞ metin
