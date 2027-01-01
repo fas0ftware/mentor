@@ -3,7 +3,7 @@
 # Mentor
 
 [![CI](https://github.com/fas0ftware/mentor/actions/workflows/ci.yml/badge.svg)](https://github.com/fas0ftware/mentor/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-0.11.0-blue)
+![Version](https://img.shields.io/badge/version-0.11.1-blue)
 ![Expo](https://img.shields.io/badge/Expo-SDK%2058-000020)
 ![Platform](https://img.shields.io/badge/platform-Android-3DDC84)
 
@@ -72,7 +72,7 @@ where the road goes; the app itself starts everyone at level 0.
 - **Diet** has no hours: write the meal, say whether you kept to it, count water, mineral water and salt.
 - **This week** adds up each area next to what the plan has for it. Logged minutes are the character's XP.
 - No clock reminders wanted at all? A schedule with only a comment line (`// no clock`) turns off the
-  timed ones, the 08:15 lesson note and the morning task plan too. The timed day lives in the Schedule tab.
+  timed ones, the 08:15 lesson note and the morning task plan too. The app syncs each time it opens (0.11.1). The timed day lives in the Schedule tab.
 
 **A day that starts when you wake (0.10).** For irregular sleep: write `+1:30` instead of a clock time
 and it means *an hour and a half after waking*.
