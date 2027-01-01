@@ -7,6 +7,7 @@ import { markSeen, newUrgent, planText } from './lib/tasks';
 import { applySchedule, applyStudy, dismissTask, hasPermission, notifyTask, schedulePlan } from './notifications';
 import { parseSchedule } from './lib/schedule';
 import { parseStudy } from './lib/study';
+import { isQuiet, usesWake } from './lib/wake';
 import { takePlanBase } from './heroState';
 
 export type SyncResult = { ok: true; tasks: Task[] } | { ok: false; error: string; tasks: Task[] };
@@ -22,16 +23,23 @@ export async function syncNow(): Promise<SyncResult> {
     store.setSynced(Date.now());
     const seen = store.getSeen();
     const fresh = newUrgent(tasks, seen);
-    const allowed = await hasPermission();
+    // While you sleep nothing is announced; what is new then is told at the next sync after waking.
+    const items = parseSchedule(store.getScheduleText()).items;
+    const allowed = (await hasPermission()) && !isQuiet(items, store.getWake(), Date.now());
     if (allowed) {
       for (const t of fresh) await notifyTask(t);
       // A task that closed (or was ticked elsewhere) should not stay in the notification shade.
       for (const t of tasks) if (t.state !== 'open') await dismissTask(t.key);
-      await schedulePlan(planText(tasks, deviceStrings()), status.plan_at);
+      await schedulePlan(usesWake(items) ? null : planText(tasks, deviceStrings()), status.plan_at);
     }
     store.setSeen(markSeen(seen, allowed ? fresh : [], tasks));
     await pullSchedule(client);
     await pullStudy(client);
+    // A schedule that now counts from waking: the 08:15 and 08:30 notes of the old one must not ring.
+    if (!usesWake(items) && usesWake(parseSchedule(store.getScheduleText()).items)) {
+      await schedulePlan(null, undefined);
+      await applyStudy(parseStudy(store.getStudyText()));
+    }
     return { ok: true, tasks };
   } catch (e) {
     const error = e instanceof IrisError ? e.message : 'unreachable';

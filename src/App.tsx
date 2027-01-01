@@ -4,11 +4,10 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { registerBackground } from './background';
 import { deviceStrings } from './lib/i18n';
-import { parseSchedule } from './lib/schedule';
 import * as store from './lib/store';
 import { openTasks } from './lib/tasks';
-import { applySchedule, applyStudy, configureNotifications } from './notifications';
-import { parseStudy } from './lib/study';
+import { configureNotifications } from './notifications';
+import { reapplyAll } from './day';
 import { ScheduleScreen } from './screens/ScheduleScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { StudyScreen } from './screens/StudyScreen';
@@ -27,11 +26,6 @@ const ICONS: Record<Tab, string> = { today: '◷', hero: '⚔', health: '♥', s
 // Each tab has its colour when it is open.
 const TAB_HUE: Record<Tab, string> = { today: 'blue', hero: 'violet', health: 'red', study: 'pink', schedule: 'amber', tasks: 'orange', settings: 'slate' };
 
-function reapply(prefs: store.Prefs) {
-  const items = parseSchedule(store.getScheduleText()).items;
-  return applySchedule(items, { on: prefs.scheduleOn, hourly: prefs.hourly, lead: prefs.lead });
-}
-
 export default function App() {
   const s = deviceStrings();
   const [prefs, setPrefsState] = useState(store.getPrefs);
@@ -43,15 +37,14 @@ export default function App() {
     // Channels first, then background work; reminders are set again in case the system dropped them.
     configureNotifications()
       .then(registerBackground)
-      .then(() => reapply(store.getPrefs()))
-      .then(() => applyStudy(parseStudy(store.getStudyText())))
+      .then(reapplyAll)
       .catch((e) => console.warn('setup', e));
   }, []);
 
   const onPrefs = (p: store.Prefs) => {
     store.setPrefs(p);
     setPrefsState(p);
-    reapply(p).catch((e) => console.warn('reminders', e));
+    reapplyAll().catch((e) => console.warn('reminders', e));
   };
 
   const badge = store.getPairing() ? openTasks(store.getTasks()).length : 0;

@@ -5,7 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { heroChanged, lookOf, useHero } from '../heroState';
 import { CLASS_KEYS, STATS, TIER_AT, parseBase, titleIndex, type StatKey } from '../lib/hero';
 import type { Strings } from '../lib/i18n';
-import { dayKey } from '../lib/schedule';
+import { activeDay } from '../day';
 import * as store from '../lib/store';
 import { hue, mono, type as T, type Colors } from '../theme';
 import { Avatar, previewLook } from './Avatar';
@@ -22,7 +22,7 @@ const mod = (v: number) => {
 
 export function HeroScreen({ s, c }: { s: Strings; c: Colors }) {
   const h = useHero();
-  const today = dayKey(new Date());
+  const today = activeDay();
   const [garden, setGarden] = useState(store.getGarden);
   const [baseText, setBaseText] = useState(store.getHeroBase);
   // a plan from the computer may have brought the level test's result: re-read it when the hero changes

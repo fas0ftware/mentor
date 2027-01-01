@@ -3,9 +3,10 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
 import type { Strings } from '../lib/i18n';
-import { EXAMPLE_EN, EXAMPLE_TR, fmt, itemsFor, parseSchedule, SHORT_DAYS, weekday } from '../lib/schedule';
+import { EXAMPLE_EN, EXAMPLE_TR, EXAMPLE_WAKE_EN, EXAMPLE_WAKE_TR, itemsFor, parseSchedule, SHORT_DAYS, timeText, weekday } from '../lib/schedule';
 import * as store from '../lib/store';
-import { applySchedule } from '../notifications';
+import { reapplyAll } from '../day';
+import { usesWake } from '../lib/wake';
 import { mono, type as T, type Colors } from '../theme';
 import { Btn } from './TaskCard';
 
@@ -35,8 +36,9 @@ export function ScheduleScreen({ s, c, prefs }: { s: Strings; c: Colors; prefs: 
     setMsg('');
     try {
       store.setScheduleText(text);
-      const n = await applySchedule(parsed.items, { on: prefs.scheduleOn, hourly: prefs.hourly, lead: prefs.lead });
-      setMsg(n || !parsed.items.length || !prefs.scheduleOn ? s.saved(parsed.items.length, n) : s.savedNoNotif(parsed.items.length));
+      const n = await reapplyAll();
+      if (usesWake(parsed.items)) setMsg(s.savedWake(parsed.items.length, n));
+      else setMsg(n || !parsed.items.length || !prefs.scheduleOn ? s.saved(parsed.items.length, n) : s.savedNoNotif(parsed.items.length));
     } catch (e) {
       setMsg(`${s.error}: ${e instanceof Error ? e.message : ''}`);
     } finally {
@@ -51,6 +53,7 @@ export function ScheduleScreen({ s, c, prefs }: { s: Strings; c: Colors; prefs: 
       {prefs.fromComputer && store.getPairing() ? <Text style={[T.small, { color: c.accent }]}>{s.fromComputerNote}</Text> : null}
       <View style={styles.row}>
         <Btn label={s.example} c={c} onPress={() => setText(s.lang === 'tr' ? EXAMPLE_TR : EXAMPLE_EN)} />
+        <Btn label={s.exampleWake} c={c} onPress={() => setText(s.lang === 'tr' ? EXAMPLE_WAKE_TR : EXAMPLE_WAKE_EN)} />
         <Btn label={s.importFile} c={c} onPress={importFile} />
       </View>
       <TextInput
@@ -95,8 +98,7 @@ export function ScheduleScreen({ s, c, prefs }: { s: Strings; c: Colors; prefs: 
           preview.map((it) => (
             <View key={it.id} style={styles.previewRow}>
               <Text style={[T.small, { color: c.muted, width: 92, fontVariant: ['tabular-nums'] }]}>
-                {fmt(it.start)}
-                {it.end !== null ? `–${fmt(it.end)}` : ''}
+                {timeText(it)}
               </Text>
               <Text style={[T.body, { color: c.text, flex: 1 }]}>{it.text}</Text>
             </View>

@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
-import { AppState, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Alert, AppState, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { Strings } from '../lib/i18n';
-import { dayKey, endOf, fmt, itemsFor, lastWeek, nowAndNext, parseSchedule, SHORT_DAYS, weekday } from '../lib/schedule';
+import { activeDay, moveDay, scheduleItems, startDay } from '../day';
+import { dayKey, endOf, fmt, itemsFor, lastWeek, nowIn, SHORT_DAYS, timeText, weekday, type Item } from '../lib/schedule';
+import { bedtime, isAwake, minuteOf, resolve, usesWake } from '../lib/wake';
 import * as store from '../lib/store';
 import { heroChanged } from '../heroState';
 import { openTasks } from '../lib/tasks';
@@ -11,7 +13,9 @@ import { HeroStrip } from './HeroScreen';
 
 export function TodayScreen({ s, c, goSchedule, goTasks, goHero }: { s: Strings; c: Colors; goSchedule: () => void; goTasks: () => void; goHero: () => void }) {
   const [at, setAt] = useState(() => new Date());
-  const [checks, setChecks] = useState<string[]>(() => store.getChecks(dayKey(new Date())));
+  const [checks, setChecks] = useState<string[]>(() => store.getChecks(activeDay()));
+  const [items, setItems] = useState(scheduleItems);
+  const [wake, setWake] = useState(store.getWake);
 
   useEffect(() => {
     const timer = setInterval(() => setAt(new Date()), 30_000);
@@ -19,7 +23,9 @@ export function TodayScreen({ s, c, goSchedule, goTasks, goHero }: { s: Strings;
     const sub = AppState.addEventListener('change', (st) => {
       if (st === 'active') {
         setAt(new Date());
-        setChecks(store.getChecks(dayKey(new Date())));
+        setItems(scheduleItems());
+        setWake(store.getWake()); // the "I'm up" button of the notification
+        setChecks(store.getChecks(activeDay()));
       }
     });
     return () => {
@@ -28,15 +34,29 @@ export function TodayScreen({ s, c, goSchedule, goTasks, goHero }: { s: Strings;
     };
   }, []);
 
-  const items = useMemo(() => parseSchedule(store.getScheduleText()).items, []);
-  const today = itemsFor(items, weekday(at));
-  const { now, next, progress } = nowAndNext(items, at);
-  const minute = at.getHours() * 60 + at.getMinutes();
-  const key = dayKey(at);
+  const fromWake = usesWake(items);
+  const up = fromWake && isAwake(wake, at.getTime()) ? wake : null;
+  const key = up ? up.day : dayKey(at);
+  const date0 = up ? new Date(`${up.day}T12:00:00`) : at;
+  const plain = itemsFor(items, weekday(date0));
+  const today = up ? resolve(items, up) : plain;
+  const minute = up ? minuteOf(up, at.getTime()) : at.getHours() * 60 + at.getMinutes();
+  const { now, next, progress } = nowIn(today, minute);
+  const bed = up ? bedtime(items, up) : null;
+
+  const changed = (w: typeof wake) => {
+    setWake(w);
+    setAt(new Date());
+    setChecks(store.getChecks(activeDay()));
+    heroChanged();
+  };
+  const rise = (minutesAgo: number) => startDay(Date.now() - minutesAgo * 60000).then(changed).catch((e) => console.warn('wake', e));
+  const move = (minutes: number) => moveDay(minutes).then(changed).catch((e) => console.warn('wake', e));
+  const again = () => Alert.alert(s.upAgain, s.upAgainSure, [{ text: s.cancel, style: 'cancel' }, { text: s.imUp, onPress: () => rise(0) }]);
   const open = store.getPairing() ? openTasks(store.getTasks()) : [];
   const done = today.filter((i) => checks.includes(i.id)).length;
 
-  const date = at.toLocaleDateString(s.lang === 'tr' ? 'tr-TR' : undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+  const date = date0.toLocaleDateString(s.lang === 'tr' ? 'tr-TR' : undefined, { weekday: 'long', day: 'numeric', month: 'long' });
 
   if (!items.length) {
     return (
@@ -51,13 +71,58 @@ export function TodayScreen({ s, c, goSchedule, goTasks, goHero }: { s: Strings;
     );
   }
 
+  const rising = (
+    <View style={[styles.nowCard, { backgroundColor: c.panel, borderColor: c.accent, gap: 12 }]}>
+      <Text style={[T.h1, { color: c.text }]}>{s.wakeTitle}</Text>
+      <Text style={[T.small, { color: c.muted }]}>{s.wakeHelp}</Text>
+      <Pressable accessibilityRole="button" onPress={() => rise(0)} style={({ pressed }) => [styles.up, { backgroundColor: c.accent }, pressed && { opacity: 0.7 }]}>
+        <Text style={[T.h1, { color: c.accentText }]}>{s.imUp}</Text>
+      </Pressable>
+      <Btn label={s.upHalfAgo} c={c} onPress={() => rise(30)} />
+    </View>
+  );
+  const log = store.getWakeLog();
+  const wakings = Object.keys(log).sort().slice(-7).map((d) => fmt(minuteOf({ day: d, at: log[d] }, log[d])));
+
+  // Not up yet: the button, and what the day will hold, without clock times.
+  if (fromWake && !up) {
+    return (
+      <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.page}>
+        <HeroStrip s={s} c={c} onPress={goHero} />
+        <Text style={[T.small, { color: c.muted, marginTop: 12 }]}>{date}</Text>
+        {rising}
+        {wakings.length > 1 ? <Text style={[T.small, { color: c.muted }]}>{s.wakeTimes(wakings.join(', '))}</Text> : null}
+        <View style={styles.timeline}>
+          {plain.map((it) => (
+            <View key={it.id} style={[styles.row, { paddingVertical: 8 }]}>
+              <Text style={[styles.time, { width: 92, paddingTop: 2, color: c.muted }]}>{timeText(it)}</Text>
+              <Text style={[T.body, { color: c.text, flex: 1 }]}>{it.text}</Text>
+            </View>
+          ))}
+        </View>
+        {open.length ? <TasksNote s={s} c={c} n={open.length} onPress={goTasks} /> : null}
+      </ScrollView>
+    );
+  }
+
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.page}>
       <HeroStrip s={s} c={c} onPress={goHero} />
+      {up && bed !== null && minute >= bed ? rising : null}
       <View style={[styles.headRow, { marginTop: 12 }]}>
         <Text style={[T.small, { color: c.muted, flex: 1 }]}>{date}</Text>
         {today.length ? <Text style={[T.small, { color: c.muted }]}>{s.doneCount(done, today.length)}</Text> : null}
       </View>
+
+      {up ? (
+        <View style={{ gap: 8 }}>
+          <Text style={[T.small, { color: c.text }]}>{s.wokeAt(fmt(minuteOf(up, up.at)), s.leftMinutes(Math.max(0, minute - minuteOf(up, up.at))).replace(/ (kaldı|left)$/, ''))}</Text>
+          <View style={styles.moveRow}>
+            <Btn label={s.earlier} c={c} onPress={() => move(-15)} />
+            <Btn label={s.later} c={c} onPress={() => move(15)} />
+          </View>
+        </View>
+      ) : null}
 
       <View style={[styles.nowCard, { backgroundColor: c.panel, borderColor: c.line }]}>
         <Text style={[T.tiny, styles.label, { color: now ? c.now : c.muted }]}>{s.now.toLocaleUpperCase(s.lang === 'tr' ? 'tr' : undefined)}</Text>
@@ -120,12 +185,13 @@ export function TodayScreen({ s, c, goSchedule, goTasks, goHero }: { s: Strings;
         })}
       </View>
 
-      <WeekStrip s={s} c={c} items={items} at={at} />
+      <WeekStrip s={s} c={c} items={items} at={date0} />
+      {up && !(bed !== null && minute >= bed) ? <Btn label={s.upAgain} c={c} onPress={again} /> : null}
     </ScrollView>
   );
 }
 
-function WeekStrip({ s, c, items, at }: { s: Strings; c: Colors; items: ReturnType<typeof parseSchedule>['items']; at: Date }) {
+function WeekStrip({ s, c, items, at }: { s: Strings; c: Colors; items: Item[]; at: Date }) {
   const week = lastWeek(items, store.getAllChecks(), at);
   const names = SHORT_DAYS[s.lang];
   return (
@@ -165,6 +231,8 @@ const styles = StyleSheet.create({
   headRow: { flexDirection: 'row', alignItems: 'center' },
   label: { letterSpacing: 1.2, fontWeight: '700', marginBottom: 6 },
   nowCard: { borderWidth: 1, borderRadius: 14, padding: 20 },
+  up: { minHeight: 72, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  moveRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   nextCard: { borderWidth: 1, borderRadius: 14, padding: 16, gap: 2 },
   track: { height: 6, borderRadius: 3, marginTop: 14, overflow: 'hidden' },
   fill: { height: 6, borderRadius: 3 },

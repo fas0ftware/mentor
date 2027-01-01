@@ -4,6 +4,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { currentHealth, heroChanged } from '../heroState';
+import { activeDay } from '../day';
+import { wakeOn } from '../lib/wake';
 import { dayOf, fasting, longFast, parseHealth, smoking, span, weightSummary } from '../lib/health';
 import type { Strings } from '../lib/i18n';
 import * as store from '../lib/store';
@@ -35,10 +37,11 @@ export function HealthScreen({ s, c }: { s: Strings; c: Colors }) {
     return () => clearInterval(t);
   }, []);
 
-  const today = dayOf(new Date(now));
+  const today = activeDay(now);
+  const wakeLog = store.getWakeLog();
   const garden = store.getGarden();
   const sm = smoking(settings, slips, now);
-  const fs = fasting(settings, now, garden);
+  const fs = fasting(settings, now, garden, (day) => wakeOn(day, wakeLog));
   const ws = weightSummary(weights, settings);
   const f = fuel[today] ?? { water: 0, mineral: 0, salt: 0 };
   const cravingsToday = cravings.filter((t) => dayOf(new Date(t)) === today).length;

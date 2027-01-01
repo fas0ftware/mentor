@@ -2,10 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { AppState, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import type { Strings } from '../lib/i18n';
+import { activeDay } from '../day';
 import * as store from '../lib/store';
 import { heroChanged, takePlanBase } from '../heroState';
 import {
-  addDays, behind, dateKey, findDay, findWeek, firstDay, lastDay, parseStudy, progress, streak, toggle, totalMinutes,
+  addDays, behind, findDay, findWeek, firstDay, lastDay, parseStudy, progress, streak, toggle, totalMinutes,
   type Lesson,
 } from '../lib/study';
 import { applyStudy } from '../notifications';
@@ -25,7 +26,7 @@ function subjectColor(subject: string, c: Colors): string {
 export function StudyScreen({ s, c }: { s: Strings; c: Colors }) {
   const [text, setText] = useState(store.getStudyText);
   const [ticks, setTicks] = useState(store.getStudyTicks);
-  const [today, setToday] = useState(() => dateKey(new Date()));
+  const [today, setToday] = useState(() => activeDay());
   const [note, setNote] = useState('');
   const [showProgress, setShowProgress] = useState(false);
 
@@ -35,7 +36,7 @@ export function StudyScreen({ s, c }: { s: Strings; c: Colors }) {
       if (st === 'active') {
         setText(store.getStudyText());
         setTicks(store.getStudyTicks());
-        setToday(dateKey(new Date()));
+        setToday(activeDay());
       }
     });
     return () => sub.remove();

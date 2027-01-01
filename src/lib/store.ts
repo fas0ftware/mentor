@@ -3,12 +3,13 @@
 import Storage from 'expo-sqlite/kv-store';
 import type { Pairing } from './pairing';
 import type { Status, Task } from './iris';
+import type { Wake } from './wake';
 
 const K = { pairing: 'pairing', tasks: 'tasks', seen: 'seen', synced: 'synced', status: 'status' };
 // The program and preferences are not part of the pairing: unpairing keeps them.
 const P = { schedule: 'schedule', prefs: 'prefs', checks: 'checks', pulled: 'pulled', study: 'study', studyTicks: 'studyTicks', studyPulled: 'studyPulled',
   checkCounts: 'checkCounts', garden: 'garden', heroBase: 'heroBase', heroBaseFromPlan: 'heroBaseFromPlan', heroSeen: 'heroSeen',
-  health: 'health', slips: 'slips', cravings: 'cravings', dizzy: 'dizzy', weights: 'weights', fuel: 'fuel' };
+  health: 'health', slips: 'slips', cravings: 'cravings', dizzy: 'dizzy', weights: 'weights', fuel: 'fuel', wake: 'wake', wakeLog: 'wakeLog' };
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -74,6 +75,15 @@ export function addCheck(day: string, id: string) {
   if (!getChecks(day).includes(id)) toggleCheck(day, id);
 }
 export const getAllChecks = () => read<Record<string, string[]>>(P.checks, {});
+
+// The last waking, and the wakings of the last 60 days (date -> ms).
+export const getWake = () => read<Wake | null>(P.wake, null);
+export const getWakeLog = () => read<Record<string, number>>(P.wakeLog, {});
+export function setWake(w: Wake) {
+  write(P.wake, w);
+  const log = { ...getWakeLog(), [w.day]: w.at };
+  write(P.wakeLog, Object.fromEntries(Object.keys(log).sort().slice(-60).map((k) => [k, log[k]])));
+}
 
 // The study plan (Mentor 0.5): its text, the lessons ticked (ids "<date>#<n>", kept for the whole
 // plan) and the computer's plan file time last taken.

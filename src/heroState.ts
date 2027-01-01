@@ -1,7 +1,7 @@
 // The character from what the phone keeps, and a tiny "something was ticked" signal so the Today
 // strip, the Hero tab and the level-up window update at once.
 import { useEffect, useState } from 'react';
-import { dayKey } from './lib/schedule';
+import { activeDay } from './day';
 import { hero, parseBase, type Hero } from './lib/hero';
 import type { Look } from './screens/Avatar';
 import * as store from './lib/store';
@@ -34,7 +34,7 @@ export function currentHero(now = new Date()): Hero {
   const text = store.getStudyText();
   const plan = text ? parseStudy(text) : null;
   return hero({
-    today: dayKey(now),
+    today: activeDay(now.getTime()),
     checkCounts: store.getCheckCounts(),
     studyTicks: store.getStudyTicks(),
     plan,

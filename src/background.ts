@@ -4,8 +4,9 @@
 import * as BackgroundTask from 'expo-background-task';
 import * as Notifications from 'expo-notifications';
 import * as TaskManager from 'expo-task-manager';
-import { ACTION_DONE, ACTION_SNOOZE, ACTION_TICK, TASK_PREFIX } from './notifications';
-import { dayKey, itemFromNotification } from './lib/schedule';
+import { ACTION_DONE, ACTION_SNOOZE, ACTION_TICK, ACTION_WAKE, TASK_PREFIX } from './notifications';
+import { activeDay, startDay } from './day';
+import { itemFromNotification } from './lib/schedule';
 import * as store from './lib/store';
 import { act, syncNow } from './sync';
 
@@ -23,11 +24,15 @@ TaskManager.defineTask(SYNC_TASK, async () => {
 
 export async function handleAction(response: { actionIdentifier: string; notification: { request: { identifier: string } } }) {
   const id = response.notification.request.identifier;
+  if (response.actionIdentifier === ACTION_WAKE) {
+    await startDay();
+    return true;
+  }
   if (response.actionIdentifier === ACTION_TICK) {
-    // A schedule reminder: tick that part of today (the reminder fires on its own day).
+    // A schedule reminder: tick that part of today (the reminder fires on its own day; past midnight it may still be yesterday's).
     const item = itemFromNotification(id);
     if (!item) return false;
-    store.addCheck(dayKey(new Date()), item);
+    store.addCheck(activeDay(), item);
     await Notifications.dismissNotificationAsync(id).catch(() => {});
     return true;
   }
