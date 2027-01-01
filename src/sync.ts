@@ -12,7 +12,16 @@ import { takePlanBase } from './heroState';
 
 export type SyncResult = { ok: true; tasks: Task[] } | { ok: false; error: string; tasks: Task[] };
 
-export async function syncNow(): Promise<SyncResult> {
+// Opening the app, the Tasks tab and the background may ask at the same moment: one sync serves all.
+let running: Promise<SyncResult> | null = null;
+export function syncNow(): Promise<SyncResult> {
+  running ??= sync().finally(() => {
+    running = null;
+  });
+  return running;
+}
+
+async function sync(): Promise<SyncResult> {
   const pairing = store.getPairing();
   if (!pairing) return { ok: false, error: 'not-paired', tasks: [] };
   const client = new IrisClient(pairing);

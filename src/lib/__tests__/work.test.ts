@@ -1,4 +1,5 @@
 import { hero } from '../hero';
+import { pick } from '../i18n';
 import { parseSchedule } from '../schedule';
 import { parseStudy } from '../study';
 import { withoutClock } from '../wake';
@@ -61,4 +62,9 @@ describe('the log and the character', () => {
 it('a schedule of comments only turns the clock off; an empty one does not', () => {
   const off = (t: string) => withoutClock(t, parseSchedule(t).items);
   expect([off('// saat yok'), off(''), off('09:00 Kalk'), off('+1:00 Çalış')]).toEqual([true, false, false, true]);
+});
+
+it('speaks the language of the phone, unless Settings says otherwise', () => {
+  const lang = (...a: Parameters<typeof pick>) => pick(...a).lang;
+  expect([lang('tr-TR'), lang('en-GB'), lang('en-GB', 'tr'), lang('tr-TR', 'en')]).toEqual(['tr', 'en', 'tr', 'en']);
 });

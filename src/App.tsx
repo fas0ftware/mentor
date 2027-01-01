@@ -17,7 +17,8 @@ import { WorkScreen } from './screens/WorkScreen';
 import { HealthScreen } from './screens/HealthScreen';
 import { HeroScreen } from './screens/HeroScreen';
 import { Avatar } from './screens/Avatar';
-import { currentHero, lookOf, useHero } from './heroState';
+import { syncNow } from './sync';
+import { currentHero, heroChanged, lookOf, useHero } from './heroState';
 import { titleIndex } from './lib/hero';
 import { hue, mono, sans, sansBold } from './theme';
 import { useColors, type Colors } from './theme';
@@ -26,6 +27,11 @@ type Tab = 'today' | 'hero' | 'health' | 'study' | 'schedule' | 'tasks' | 'setti
 const ICONS: Record<Tab, string> = { today: '◷', hero: '⚔', health: '♥', study: '✎', schedule: '☰', tasks: '✓', settings: '⚙' };
 // Each tab has its colour when it is open.
 const TAB_HUE: Record<Tab, string> = { today: 'blue', hero: 'violet', health: 'red', study: 'pink', schedule: 'amber', tasks: 'orange', settings: 'slate' };
+
+// A new plan or schedule from the computer arrives by opening the app, whatever the tab.
+const refresh = () => {
+  if (store.getPairing()) syncNow().then(heroChanged).catch((e) => console.warn('sync', e));
+};
 
 export default function App() {
   const s = deviceStrings();
@@ -40,7 +46,10 @@ export default function App() {
     configureNotifications()
       .then(registerBackground)
       .then(reapplyAll)
+      .then(refresh)
       .catch((e) => console.warn('setup', e));
+    const sub = AppState.addEventListener('change', (st) => st === 'active' && refresh());
+    return () => sub.remove();
   }, []);
 
   const onPrefs = (p: store.Prefs) => {
@@ -149,7 +158,7 @@ function TabButton({ c, hueName, active, icon, label, badge, onPress }: { c: Col
           </View>
         ) : null}
       </View>
-      <Text style={[styles.tabLabel, { color, fontFamily: active ? sansBold : sans }]}>{label}</Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.tabLabel, { color, fontFamily: active ? sansBold : sans }]}>{label}</Text>
     </Pressable>
   );
 }

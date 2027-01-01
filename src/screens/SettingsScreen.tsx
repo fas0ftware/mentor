@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { IrisClient, IrisError } from '../lib/iris';
-import type { Strings } from '../lib/i18n';
+import type { Language, Strings } from '../lib/i18n';
 import { describe, PairingError, parsePairing } from '../lib/pairing';
 import * as store from '../lib/store';
 import { askPermission, hasPermission } from '../notifications';
@@ -12,6 +12,7 @@ import { Btn } from './TaskCard';
 type Props = { s: Strings; c: Colors; prefs: store.Prefs; onPrefs: (p: store.Prefs) => void; onPaired: () => void };
 
 const LEADS = [0, 5, 10, 15];
+const LANGUAGES: Language[] = ['system', 'tr', 'en'];
 const THEMES: store.Prefs['theme'][] = ['system', 'dark', 'light'];
 
 function Toggle({ c, label, value, onChange }: { c: Colors; label: string; value: boolean; onChange: (v: boolean) => void }) {
@@ -97,6 +98,8 @@ export function SettingsScreen({ s, c, prefs, onPrefs, onPaired }: Props) {
       </View>
 
       <View style={[styles.box, { backgroundColor: c.panel, borderColor: c.line }]}>
+        <Text style={[T.h2, { color: c.text }]}>{s.language}</Text>
+        <Chips c={c} options={LANGUAGES} value={prefs.lang} label={(v) => s.languageOpt[v]} onPick={(v) => onPrefs({ ...prefs, lang: v })} />
         <Text style={[T.h2, { color: c.text }]}>{s.theme}</Text>
         <Chips
           c={c}

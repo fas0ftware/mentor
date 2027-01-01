@@ -1,4 +1,4 @@
-// Turkish when the phone is in Turkish, English otherwise.
+// Turkish when the phone is in Turkish, English otherwise; Settings can choose.
 import type { Area } from './work';
 
 // 200 -> "3 sa 20 dk" / "3 h 20 min"
@@ -132,6 +132,8 @@ const tr = {
   hourly: 'Uzun bloklarda saat başı hatırlat',
   lead: 'Ne zaman haber versin',
   leadOpt: (m: number) => (m ? `${m} dk önce` : 'Tam vaktinde'),
+  language: 'Dil',
+  languageOpt: { system: 'Telefonun dili', tr: 'Türkçe', en: 'English' } as Record<Language, string>,
   theme: 'Görünüm',
   themeOpt: { system: 'Sistem', dark: 'Koyu', light: 'Açık' },
   notPaired: 'Bilgisayardaki Iris ile eşleşmedin. İstersen Ayarlar’dan eşleştir; program kısmı eşleşmeden de çalışır.',
@@ -434,6 +436,8 @@ const en: Strings = {
   hourly: 'Remind every hour in long blocks',
   lead: 'When to tell you',
   leadOpt: (m) => (m ? `${m} min before` : 'On time'),
+  language: 'Language',
+  languageOpt: { system: 'As the phone', tr: 'Türkçe', en: 'English' },
   theme: 'Look',
   themeOpt: { system: 'System', dark: 'Dark', light: 'Light' },
   notPaired: 'Not paired with Iris on your computer. Pair in Settings if you like; the schedule works without it.',
@@ -612,7 +616,16 @@ const en: Strings = {
   hNote: 'This is a tracker, not medical advice. For long fasts and fast weight loss a doctor is the safest guide.',
 };
 
-export function pick(locale: string | undefined): Strings {
+export type Language = 'system' | 'tr' | 'en';
+let chosen: Language = 'system';
+/** The language chosen in Settings (lib/store.ts calls this when it loads and when it changes). */
+export const setLanguage = (l: Language) => {
+  chosen = l;
+};
+
+/** The phone's language (Turkish or else English), unless one was chosen. */
+export function pick(locale: string | undefined, choice: Language = 'system'): Strings {
+  if (choice !== 'system') return choice === 'tr' ? tr : en;
   return (locale || '').toLowerCase().startsWith('tr') ? tr : en;
 }
 
@@ -623,5 +636,5 @@ export function deviceStrings(): Strings {
   } catch {
     /* default English */
   }
-  return pick(locale);
+  return pick(locale, chosen);
 }

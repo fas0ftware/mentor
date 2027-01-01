@@ -15,6 +15,12 @@ export function currentHealth(planText = store.getStudyText()): HealthSettings {
 }
 
 const listeners = new Set<() => void>();
+export function onChanged(fn: () => void): () => void {
+  listeners.add(fn);
+  return () => {
+    listeners.delete(fn);
+  };
+}
 export function heroChanged() {
   for (const fn of listeners) fn();
 }
@@ -48,11 +54,7 @@ export function currentHero(now = new Date()): Hero {
 export function useHero(): Hero {
   const [h, setH] = useState(currentHero);
   useEffect(() => {
-    const fn = () => setH(currentHero());
-    listeners.add(fn);
-    return () => {
-      listeners.delete(fn);
-    };
+    return onChanged(() => setH(currentHero()));
   }, []);
   return h;
 }

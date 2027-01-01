@@ -5,6 +5,7 @@ import type { Pairing } from './pairing';
 import type { Status, Task } from './iris';
 import type { Wake } from './wake';
 import type { Work } from './work';
+import { setLanguage, type Language } from './i18n';
 
 const K = { pairing: 'pairing', tasks: 'tasks', seen: 'seen', synced: 'synced', status: 'status' };
 // The program and preferences are not part of the pairing: unpairing keeps them.
@@ -40,13 +41,17 @@ export const setSynced = (ms: number) => write(K.synced, ms);
 export const getStatus = () => read<Status | null>(K.status, null);
 export const setStatus = (s: Status) => write(K.status, s);
 
-export type Prefs = { hourly: boolean; lead: number; theme: 'system' | 'dark' | 'light'; scheduleOn: boolean; fromComputer: boolean };
-export const DEFAULT_PREFS: Prefs = { hourly: true, lead: 0, theme: 'system', scheduleOn: true, fromComputer: false };
+export type Prefs = { hourly: boolean; lead: number; theme: 'system' | 'dark' | 'light'; scheduleOn: boolean; fromComputer: boolean; lang: Language };
+export const DEFAULT_PREFS: Prefs = { hourly: true, lead: 0, theme: 'system', scheduleOn: true, fromComputer: false, lang: 'system' };
 
 export const getScheduleText = () => read<string>(P.schedule, '');
 export const setScheduleText = (t: string) => write(P.schedule, t);
 export const getPrefs = (): Prefs => ({ ...DEFAULT_PREFS, ...read<Partial<Prefs>>(P.prefs, {}) });
-export const setPrefs = (p: Prefs) => write(P.prefs, p);
+export function setPrefs(p: Prefs) {
+  write(P.prefs, p);
+  setLanguage(p.lang);
+}
+setLanguage(getPrefs().lang); // for the screens and for work done while the app is closed
 
 // Ticks on today's program: { "2026-11-27": ["item id", ...] }, only the last 14 days are kept.
 export function getChecks(day: string): string[] {

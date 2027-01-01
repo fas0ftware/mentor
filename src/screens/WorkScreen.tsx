@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, AppState, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { activeDay } from '../day';
-import { heroChanged } from '../heroState';
+import { heroChanged, onChanged } from '../heroState';
 import type { Strings } from '../lib/i18n';
 import * as store from '../lib/store';
 import { addDays, parseStudy } from '../lib/study';
@@ -30,13 +30,17 @@ export function WorkScreen({ s, c, goTasks, goHero }: { s: Strings; c: Colors; g
   const [note, setNote] = useState('');
 
   useEffect(() => {
-    const sub = AppState.addEventListener('change', (st) => {
-      if (st !== 'active') return;
+    const load = () => {
       setToday(activeDay());
       setPlanText(store.getStudyText()); // a sync may have brought a new plan
       setTicks(store.getStudyTicks());
-    });
-    return () => sub.remove();
+    };
+    const off = onChanged(load);
+    const sub = AppState.addEventListener('change', (st) => st === 'active' && load());
+    return () => {
+      off();
+      sub.remove();
+    };
   }, []);
 
   const day = yesterday ? addDays(today, -1) : today;
