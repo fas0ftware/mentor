@@ -3,12 +3,14 @@
 // you become (a Codemancer, an Iron Monk, a Tech Baron …), your level how far along that path you are.
 // Pure functions only: the screens pass in what the store keeps.
 //
-// XP: a study lesson gives its minutes (90 dk Yazılım = 90 XP), a ticked program item 10 XP.
+// XP: the minutes you log (90 min of software = 90 XP), a ticked program item or a kept diet 10 XP. A
+// lesson ticked without a log entry gives its planned minutes.
 // Streak: days in a row with at least one tick. Garden days (and today, until it is over) neither
 // break nor extend it. A running streak adds 5% XP per day in a row (up to +50%); a missed day costs
 // MISS_XP and two days of discipline (CON). Stats: a base from the level test (0 until then) plus
 // one point for every few lessons of the subject behind that stat.
 import type { Plan } from './study';
+import type { Area, Work } from './work';
 
 export const CHECK_XP = 10;
 
@@ -112,6 +114,7 @@ export type HeroInput = {
   checkCounts: Record<string, number>; // program items ticked per day (kept for good)
   studyTicks: string[]; // lesson ids "<date>#<n>"
   plan: Plan | null;
+  work?: Work[]; // the work log (0.11)
   garden: string[]; // garden days: skipped, they neither break nor extend the streak
   base: Partial<Record<StatKey, number>>;
   health?: { xp: number; conDays: number }; // smoke-free days and beaten cravings (0.9)
@@ -138,6 +141,10 @@ export type Hero = {
   stats: Stat[];
 };
 
+// The stat an area of the work log feeds; this many logged minutes count as one lesson.
+const AREA_STAT: Partial<Record<Area, StatKey>> = { software: 'INT', cyber: 'INT', math: 'WIS', turkish: 'DEX', sport: 'STR', job: 'CHA' };
+export const LESSON_MINUTES = 45;
+
 export function hero(input: HeroInput): Hero {
   const xpByDay = new Map<string, number>();
   const add = (day: string, xp: number) => xpByDay.set(day, (xpByDay.get(day) ?? 0) + xp);
@@ -146,13 +153,24 @@ export function hero(input: HeroInput): Hero {
   const lessons = new Map<string, { subject: string; minutes: number }>();
   for (const w of input.plan?.weeks ?? []) for (const d of w.days) for (const l of d.lessons) lessons.set(l.id, l);
   const lessonCount: Partial<Record<StatKey, number>> = {};
+  const logged = new Set<string>();
+  const minutes: Partial<Record<StatKey, number>> = {};
+  for (const w of input.work ?? []) {
+    if (w.lesson) logged.add(w.lesson);
+    const xp = w.area === 'diet' ? (w.ok ? CHECK_XP : 0) : w.minutes;
+    if (xp > 0) add(w.day, xp);
+    const k = AREA_STAT[w.area];
+    if (k) minutes[k] = (minutes[k] ?? 0) + w.minutes;
+  }
   for (const id of new Set(input.studyTicks)) {
     const l = lessons.get(id);
-    if (!l) continue;
+    if (!l || logged.has(id)) continue; // its logged minutes count instead
     add(id.split('#')[0], l.minutes);
     const k = statOf(l.subject);
     if (k) lessonCount[k] = (lessonCount[k] ?? 0) + 1;
   }
+
+  for (const k of STATS) if (minutes[k]) lessonCount[k] = (lessonCount[k] ?? 0) + Math.floor((minutes[k] ?? 0) / LESSON_MINUTES);
 
   const garden = new Set(input.garden);
   const days = [...xpByDay.keys()].filter((d) => d <= input.today).sort();

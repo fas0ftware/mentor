@@ -4,12 +4,13 @@ import Storage from 'expo-sqlite/kv-store';
 import type { Pairing } from './pairing';
 import type { Status, Task } from './iris';
 import type { Wake } from './wake';
+import type { Work } from './work';
 
 const K = { pairing: 'pairing', tasks: 'tasks', seen: 'seen', synced: 'synced', status: 'status' };
 // The program and preferences are not part of the pairing: unpairing keeps them.
 const P = { schedule: 'schedule', prefs: 'prefs', checks: 'checks', pulled: 'pulled', study: 'study', studyTicks: 'studyTicks', studyPulled: 'studyPulled',
   checkCounts: 'checkCounts', garden: 'garden', heroBase: 'heroBase', heroBaseFromPlan: 'heroBaseFromPlan', heroSeen: 'heroSeen',
-  health: 'health', slips: 'slips', cravings: 'cravings', dizzy: 'dizzy', weights: 'weights', fuel: 'fuel', wake: 'wake', wakeLog: 'wakeLog' };
+  health: 'health', slips: 'slips', cravings: 'cravings', dizzy: 'dizzy', weights: 'weights', fuel: 'fuel', wake: 'wake', wakeLog: 'wakeLog', work: 'work' };
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -84,6 +85,15 @@ export function setWake(w: Wake) {
   const log = { ...getWakeLog(), [w.day]: w.at };
   write(P.wakeLog, Object.fromEntries(Object.keys(log).sort().slice(-60).map((k) => [k, log[k]])));
 }
+
+// The work log (0.11): what was done and for how long. Kept for good: the character's XP needs it.
+export const getWork = () => read<Work[]>(P.work, []);
+export function addWork(w: Omit<Work, 'id'>) {
+  // a day has one "kept to the diet" answer: a new one replaces it
+  const rest = w.ok === undefined ? getWork() : getWork().filter((x) => x.day !== w.day || x.ok === undefined);
+  write(P.work, [...rest, { ...w, id: `${Date.now().toString(36)}-${rest.length}` }].slice(-20000));
+}
+export const removeWork = (id: string) => write(P.work, getWork().filter((w) => w.id !== id));
 
 // The study plan (Mentor 0.5): its text, the lessons ticked (ids "<date>#<n>", kept for the whole
 // plan) and the computer's plan file time last taken.

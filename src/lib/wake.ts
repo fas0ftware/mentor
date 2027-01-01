@@ -11,6 +11,8 @@ export const AWAKE = 20 * HOUR;
 export const SAME_DAY = 10 * HOUR;
 
 export const usesWake = (items: Item[]) => items.some((i) => i.rel);
+/** A schedule of comments only says: no clock times at all. Nothing is announced at a fixed hour then. */
+export const withoutClock = (text: string, items: Item[]) => usesWake(items) || (text.trim() !== '' && !items.length);
 export const isAwake = (w: Wake | null, now: number): w is Wake => !!w && now >= w.at && now - w.at < AWAKE;
 
 const nextDay = (day: string) => {

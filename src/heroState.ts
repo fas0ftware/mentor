@@ -38,6 +38,7 @@ export function currentHero(now = new Date()): Hero {
     checkCounts: store.getCheckCounts(),
     studyTicks: store.getStudyTicks(),
     plan,
+    work: store.getWork(),
     garden: store.getGarden(),
     base: parseBase(store.getHeroBase()).base,
     health: healthXp(smoking(currentHealth(text), store.getSlips(), now.getTime()), store.getCravings()),
