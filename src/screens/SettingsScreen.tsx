@@ -91,10 +91,16 @@ export function SettingsScreen({ s, c, prefs, onPrefs, onPaired }: Props) {
             <Btn label={s.allowNotif} c={c} primary onPress={async () => setAllowed(await askPermission())} />
           </>
         ) : null}
-        <Toggle c={c} label={s.remindersOn} value={prefs.scheduleOn} onChange={(v) => onPrefs({ ...prefs, scheduleOn: v })} />
-        <Toggle c={c} label={s.hourly} value={prefs.hourly} onChange={(v) => onPrefs({ ...prefs, hourly: v })} />
-        <Text style={[T.small, { color: c.muted }]}>{s.lead}</Text>
-        <Chips c={c} options={LEADS} value={prefs.lead} label={s.leadOpt} onPick={(v) => onPrefs({ ...prefs, lead: v })} />
+        <Toggle c={c} label={s.clock} value={prefs.clock} onChange={(v) => onPrefs({ ...prefs, clock: v })} />
+        <Text style={[T.small, { color: c.muted }]}>{s.clockHelp}</Text>
+        {prefs.clock ? (
+          <>
+            <Toggle c={c} label={s.remindersOn} value={prefs.scheduleOn} onChange={(v) => onPrefs({ ...prefs, scheduleOn: v })} />
+            <Toggle c={c} label={s.hourly} value={prefs.hourly} onChange={(v) => onPrefs({ ...prefs, hourly: v })} />
+            <Text style={[T.small, { color: c.muted }]}>{s.lead}</Text>
+            <Chips c={c} options={LEADS} value={prefs.lead} label={s.leadOpt} onPick={(v) => onPrefs({ ...prefs, lead: v })} />
+          </>
+        ) : null}
       </View>
 
       <View style={[styles.box, { backgroundColor: c.panel, borderColor: c.line }]}>

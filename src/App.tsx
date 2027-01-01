@@ -80,7 +80,7 @@ export default function App() {
       </SafeAreaView>
       <SafeAreaView edges={['bottom']} style={{ backgroundColor: c.panel }}>
         <View style={[styles.bar, { borderTopColor: c.line, backgroundColor: c.panel }]}>
-          {(Object.keys(ICONS) as Tab[]).map((t) => (
+          {(Object.keys(ICONS) as Tab[]).filter((t) => t !== 'schedule' || prefs.clock).map((t) => (
             <TabButton key={t} c={c} hueName={TAB_HUE[t]} active={tab === t} icon={ICONS[t]} label={labels[t]} badge={t === 'tasks' ? badge : 0} onPress={() => { setTab(t); setEditing(false); }} />
           ))}
           {/* Light/dark switch on every screen; saved in the app's settings like the choice in Settings. */}

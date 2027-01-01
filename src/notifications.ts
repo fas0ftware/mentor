@@ -174,7 +174,7 @@ export async function applyStudy(plan: Plan, now = new Date()): Promise<number> 
     all.filter((n) => n.identifier.startsWith(STUDY_PREFIX)).map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)),
   );
   // counted from waking, the note comes with "I'm up" instead
-  const schedule = store.getScheduleText();
+  const schedule = store.getActiveSchedule();
   if (!plan.weeks.length || withoutClock(schedule, parseSchedule(schedule).items) || !(await hasPermission())) return 0;
   const s = deviceStrings();
   let n = 0;

@@ -33,7 +33,7 @@ async function sync(): Promise<SyncResult> {
     const seen = store.getSeen();
     const fresh = newUrgent(tasks, seen);
     // While you sleep nothing is announced; what is new then is told at the next sync after waking.
-    const schedule = store.getScheduleText();
+    const schedule = store.getActiveSchedule();
     const items = parseSchedule(schedule).items;
     const noClock = withoutClock(schedule, items);
     const allowed = (await hasPermission()) && !isQuiet(items, store.getWake(), Date.now());
@@ -47,7 +47,7 @@ async function sync(): Promise<SyncResult> {
     await pullSchedule(client);
     await pullStudy(client);
     // A schedule that no longer goes by the clock: the 08:15 and 08:30 notes of the old one must not ring.
-    const latest = store.getScheduleText();
+    const latest = store.getActiveSchedule();
     if (!noClock && withoutClock(latest, parseSchedule(latest).items)) {
       await schedulePlan(null, undefined);
       await applyStudy(parseStudy(store.getStudyText()));
@@ -77,7 +77,7 @@ async function pullSchedule(client: IrisClient) {
     if (!text.trim() || updated <= store.getPulled()) return;
     store.setScheduleText(text);
     store.setPulled(updated);
-    await applySchedule(parseSchedule(text).items, { on: prefs.scheduleOn, hourly: prefs.hourly, lead: prefs.lead });
+    await applySchedule(parseSchedule(store.getActiveSchedule()).items, { on: prefs.scheduleOn, hourly: prefs.hourly, lead: prefs.lead });
   } catch {
     /* an older Iris without /api/schedule, or offline: keep the schedule we have */
   }

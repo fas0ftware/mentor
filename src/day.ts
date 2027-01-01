@@ -8,7 +8,7 @@ import { findDay, parseStudy } from './lib/study';
 import { isAwake, usesWake, wakeUp, withoutClock, type Wake } from './lib/wake';
 import { announceDay, applySchedule, applyStudy, schedulePlan } from './notifications';
 
-export const scheduleItems = () => parseSchedule(store.getScheduleText()).items;
+export const scheduleItems = () => parseSchedule(store.getActiveSchedule()).items;
 
 export function activeDay(now = Date.now()): string {
   const w = store.getWake();
@@ -19,7 +19,7 @@ export function activeDay(now = Date.now()): string {
 export async function reapplyAll(): Promise<number> {
   const prefs = store.getPrefs(), items = scheduleItems();
   const n = await applySchedule(items, { on: prefs.scheduleOn, hourly: prefs.hourly, lead: prefs.lead });
-  if (withoutClock(store.getScheduleText(), items)) await schedulePlan(null, undefined);
+  if (withoutClock(store.getActiveSchedule(), items)) await schedulePlan(null, undefined);
   await applyStudy(parseStudy(store.getStudyText()));
   return n;
 }

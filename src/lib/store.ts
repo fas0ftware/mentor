@@ -41,8 +41,9 @@ export const setSynced = (ms: number) => write(K.synced, ms);
 export const getStatus = () => read<Status | null>(K.status, null);
 export const setStatus = (s: Status) => write(K.status, s);
 
-export type Prefs = { hourly: boolean; lead: number; theme: 'system' | 'dark' | 'light'; scheduleOn: boolean; fromComputer: boolean; lang: Language };
-export const DEFAULT_PREFS: Prefs = { hourly: true, lead: 0, theme: 'system', scheduleOn: true, fromComputer: false, lang: 'system' };
+/** `clock`: the timed schedule is in use (its tab, its reminders, the 08:15 and 08:30 notes). Off by default since 0.11.2. */
+export type Prefs = { hourly: boolean; lead: number; theme: 'system' | 'dark' | 'light'; scheduleOn: boolean; fromComputer: boolean; clock: boolean; lang: Language };
+export const DEFAULT_PREFS: Prefs = { hourly: true, lead: 0, theme: 'system', scheduleOn: true, fromComputer: false, clock: false, lang: 'system' };
 
 export const getScheduleText = () => read<string>(P.schedule, '');
 export const setScheduleText = (t: string) => write(P.schedule, t);
@@ -51,6 +52,8 @@ export function setPrefs(p: Prefs) {
   write(P.prefs, p);
   setLanguage(p.lang);
 }
+/** The schedule as it counts now: with the timed part off, one without any clock time. */
+export const getActiveSchedule = () => (getPrefs().clock ? getScheduleText() : '// off');
 setLanguage(getPrefs().lang); // for the screens and for work done while the app is closed
 
 // Ticks on today's program: { "2026-11-27": ["item id", ...] }, only the last 14 days are kept.
