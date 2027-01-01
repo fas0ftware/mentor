@@ -8,7 +8,7 @@ import { deviceStrings } from './lib/i18n';
 import { parseClock } from './lib/tasks';
 import { dayReminders, parseSchedule, reminders, weekday, type Item, type Reminder } from './lib/schedule';
 import * as store from './lib/store';
-import { bedtime, isAwake, resolve, timeOf, usesWake } from './lib/wake';
+import { bedtime, isAwake, resolve, timeOf, usesWake, withoutClock } from './lib/wake';
 import { addDays, dateKey, dayText, findDay, type Plan, type StudyDay } from './lib/study';
 
 const CH_TASKS = 'tasks';
@@ -174,7 +174,8 @@ export async function applyStudy(plan: Plan, now = new Date()): Promise<number> 
     all.filter((n) => n.identifier.startsWith(STUDY_PREFIX)).map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)),
   );
   // counted from waking, the note comes with "I'm up" instead
-  if (!plan.weeks.length || usesWake(parseSchedule(store.getScheduleText()).items) || !(await hasPermission())) return 0;
+  const schedule = store.getScheduleText();
+  if (!plan.weeks.length || withoutClock(schedule, parseSchedule(schedule).items) || !(await hasPermission())) return 0;
   const s = deviceStrings();
   let n = 0;
   for (let i = 0; i < 7; i++) {

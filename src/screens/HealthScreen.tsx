@@ -236,7 +236,7 @@ function Pill({ c, color, text }: { c: Colors; color: string; text: string }) {
   );
 }
 
-function Counter({ c, color, label, value, on, onPress }: { c: Colors; color: string; label: string; value: string; on: boolean; onPress: () => void }) {
+export function Counter({ c, color, label, value, on, onPress }: { c: Colors; color: string; label: string; value: string; on: boolean; onPress: () => void }) {
   const h = hue(c, color);
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [{ flex: 1, borderRadius: 12, padding: 10, borderWidth: 2, borderColor: h.fill,

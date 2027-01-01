@@ -6,12 +6,10 @@ import { dayKey, endOf, fmt, itemsFor, lastWeek, nowIn, SHORT_DAYS, timeText, we
 import { bedtime, isAwake, minuteOf, resolve, usesWake } from '../lib/wake';
 import * as store from '../lib/store';
 import { heroChanged } from '../heroState';
-import { openTasks } from '../lib/tasks';
 import { type as T, type Colors } from '../theme';
 import { Btn } from './TaskCard';
-import { HeroStrip } from './HeroScreen';
 
-export function TodayScreen({ s, c, goSchedule, goTasks, goHero }: { s: Strings; c: Colors; goSchedule: () => void; goTasks: () => void; goHero: () => void }) {
+export function TodayScreen({ s, c, goSchedule }: { s: Strings; c: Colors; goSchedule: () => void }) {
   const [at, setAt] = useState(() => new Date());
   const [checks, setChecks] = useState<string[]>(() => store.getChecks(activeDay()));
   const [items, setItems] = useState(scheduleItems);
@@ -53,7 +51,6 @@ export function TodayScreen({ s, c, goSchedule, goTasks, goHero }: { s: Strings;
   const rise = (minutesAgo: number) => startDay(Date.now() - minutesAgo * 60000).then(changed).catch((e) => console.warn('wake', e));
   const move = (minutes: number) => moveDay(minutes).then(changed).catch((e) => console.warn('wake', e));
   const again = () => Alert.alert(s.upAgain, s.upAgainSure, [{ text: s.cancel, style: 'cancel' }, { text: s.imUp, onPress: () => rise(0) }]);
-  const open = store.getPairing() ? openTasks(store.getTasks()) : [];
   const done = today.filter((i) => checks.includes(i.id)).length;
 
   const date = date0.toLocaleDateString(s.lang === 'tr' ? 'tr-TR' : undefined, { weekday: 'long', day: 'numeric', month: 'long' });
@@ -61,12 +58,10 @@ export function TodayScreen({ s, c, goSchedule, goTasks, goHero }: { s: Strings;
   if (!items.length) {
     return (
       <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.page}>
-        <HeroStrip s={s} c={c} onPress={goHero} />
         <Text style={[T.small, { color: c.muted, marginTop: 12 }]}>{date}</Text>
         <Text style={[T.h1, { color: c.text, marginTop: 4 }]}>{s.noSchedule}</Text>
         <Text style={[T.body, { color: c.muted, marginVertical: 12 }]}>{s.noScheduleHelp}</Text>
         <Btn label={s.goSchedule} c={c} primary onPress={goSchedule} />
-        {open.length ? <TasksNote s={s} c={c} n={open.length} onPress={goTasks} /> : null}
       </ScrollView>
     );
   }
@@ -88,7 +83,6 @@ export function TodayScreen({ s, c, goSchedule, goTasks, goHero }: { s: Strings;
   if (fromWake && !up) {
     return (
       <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.page}>
-        <HeroStrip s={s} c={c} onPress={goHero} />
         <Text style={[T.small, { color: c.muted, marginTop: 12 }]}>{date}</Text>
         {rising}
         {wakings.length > 1 ? <Text style={[T.small, { color: c.muted }]}>{s.wakeTimes(wakings.join(', '))}</Text> : null}
@@ -100,14 +94,13 @@ export function TodayScreen({ s, c, goSchedule, goTasks, goHero }: { s: Strings;
             </View>
           ))}
         </View>
-        {open.length ? <TasksNote s={s} c={c} n={open.length} onPress={goTasks} /> : null}
+        <Btn label={s.editSchedule} c={c} onPress={goSchedule} />
       </ScrollView>
     );
   }
 
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.page}>
-      <HeroStrip s={s} c={c} onPress={goHero} />
       {up && bed !== null && minute >= bed ? rising : null}
       <View style={[styles.headRow, { marginTop: 12 }]}>
         <Text style={[T.small, { color: c.muted, flex: 1 }]}>{date}</Text>
@@ -151,7 +144,6 @@ export function TodayScreen({ s, c, goSchedule, goTasks, goHero }: { s: Strings;
         </View>
       ) : null}
 
-      {open.length ? <TasksNote s={s} c={c} n={open.length} onPress={goTasks} /> : null}
 
       <View style={styles.timeline}>
         {today.map((it, idx) => {
@@ -187,6 +179,7 @@ export function TodayScreen({ s, c, goSchedule, goTasks, goHero }: { s: Strings;
 
       <WeekStrip s={s} c={c} items={items} at={date0} />
       {up && !(bed !== null && minute >= bed) ? <Btn label={s.upAgain} c={c} onPress={again} /> : null}
+      <Btn label={s.editSchedule} c={c} onPress={goSchedule} />
     </ScrollView>
   );
 }
@@ -214,15 +207,6 @@ function WeekStrip({ s, c, items, at }: { s: Strings; c: Colors; items: Item[]; 
         })}
       </View>
     </View>
-  );
-}
-
-function TasksNote({ s, c, n, onPress }: { s: Strings; c: Colors; n: number; onPress: () => void }) {
-  return (
-    <Pressable onPress={onPress} style={[styles.nextCard, { backgroundColor: c.panel, borderColor: c.line, flexDirection: 'row', alignItems: 'center' }]}>
-      <Text style={[T.body, { color: c.text, flex: 1 }]}>{s.openTasks(n)}</Text>
-      <Text style={[T.h2, { color: c.accent }]}>›</Text>
-    </Pressable>
   );
 }
 
