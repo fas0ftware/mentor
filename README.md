@@ -3,7 +3,7 @@
 # Mentor
 
 [![CI](https://github.com/fas0ftware/mentor/actions/workflows/ci.yml/badge.svg)](https://github.com/fas0ftware/mentor/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-0.9.0-blue)
+![Version](https://img.shields.io/badge/version-0.10.0-blue)
 ![Expo](https://img.shields.io/badge/Expo-SDK%2058-000020)
 ![Platform](https://img.shields.io/badge/platform-Android-3DDC84)
 
@@ -64,6 +64,18 @@ where the road goes; the app itself starts everyone at level 0.
 
 **Look (0.6):** the same cyber look as the computer tools: a night background, neon mint accent, amber for "now", monospace headings, sharp corners. Dark by default; Settings → Theme → Light still gives a light screen.
 
+**A day that starts when you wake (0.10).** For irregular sleep: write `+1:30` instead of a clock time
+and it means *an hour and a half after waking*.
+- Tap **I'm up** and every reminder of the day is set from that moment; the times on the screen are
+  real clock times. Forgot to tap? *Up 30 min ago*, or move the whole day 15 minutes at a time.
+- **Nothing rings while you sleep.** Before waking and after the schedule's last line the app is quiet;
+  the day's lessons and the open tasks are told after you tap. A silent note with an **I'm up** button
+  waits on the lock screen half an hour after bedtime.
+- **Past midnight it is still the same day** until you wake again: ticks, lessons and the streak count
+  for the day you started. Awake again within ten hours is the same day, not a new one.
+- The eating window can count from waking too (`omad +9:00-10:00`). Lines with a clock time still work
+  in the same schedule, for appointments.
+
 **Today**
 - **Now**, in large type: what you should be doing, until when, how much is left, a slim progress bar.
 - **Next**: what comes after it and in how long.
@@ -76,7 +88,7 @@ where the road goes; the app itself starts everyone at level 0.
   (Iris 0.6, `GET /api/study`); the phone takes it at the next sync. Unpaired, paste it.
 - **Tick each lesson**; what is left from earlier in the week is listed to catch up on.
 - **A streak** of complete days, **progress per subject** (done, due so far, in all), tomorrow at a glance.
-- **A morning note at 08:15** with the day's lessons, for the next 7 days.
+- **A morning note at 08:15** with the day's lessons, for the next 7 days (right after **I'm up** when the schedule counts from waking).
 
 Plan format (one file, plain text):
 ```
@@ -102,6 +114,15 @@ Hafta içi                      Weekdays
 12:00 Öğle yemeği              12:00 Lunch
 Hafta sonu                     Weekend
 10:00 Kahvaltı                 10:00 Breakfast
+```
+
+Counted from waking, in any mix with the above:
+```text
+Her gün                        Daily
++0:00 Kalk, su iç              +0:00 Get up, drink water
++0:30-2:00 Derin çalışma       +0:30-2:00 Deep work
++14:30 Ekranı bırak            +14:30 Screens off
++15:00 Yat                     +15:00 Bed
 ```
 
 **Or write it on the computer.** With Iris 0.5+ and "take the schedule from the computer" on,
@@ -178,6 +199,8 @@ src/lib/hero.ts          XP, levels, streak bonus and costs, garden days, stats,
 src/screens/Avatar.tsx   the avatar: body, clothes, items and hats per class and tier, from views
 src/lib/study.ts         parse a study plan, progress, streak, the morning note (tested)
 src/lib/schedule.ts      parse a schedule, now/next, the weekly reminders (tested)
+src/lib/wake.ts          a day counted from waking: which day it is, its clock times, quiet hours (tested)
+src/day.ts               "I'm up", moving the day, setting every reminder again
 src/sync.ts              one sync: fetch, keep, announce new urgent tasks, refresh the plan
 src/background.ts        periodic sync and the notification buttons (app closed)
 src/notifications.ts     channels, task notifications, the daily plan
@@ -195,6 +218,7 @@ tools/check_secrets.py   CI guard: no tokens or home addresses in the code
 - [x] A dated study plan with daily lessons, goals, progress and a streak (0.5)
 - [x] Levels, a character sheet, classes from your stats with an avatar to match, streak bonus and costs, garden days (0.7)
 - [x] The level test's result taken with the study plan (0.8)
+- [x] A schedule counted from waking, for irregular sleep (0.10)
 - [ ] Reach Iris away from home (through ntfy's push or a tunnel you control)
 - [ ] A widget with the top three tasks
 - [ ] Pair by scanning a QR code on the Iris page
